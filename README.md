@@ -34,7 +34,7 @@ Cada feature de negocio agregará sus servicios HTTP y adaptadores cuando corres
 
 ## Alcance actual
 
-Portada responsive, navegación interna, búsqueda y filtros sobre los proyectos del backend, estado vacío y estilos de foco/teclado. No hay login, registro ni CRUD simulados. La ilustración usa CSS e iconos. Las fuentes de Google tienen fuentes del sistema como respaldo.
+Portada responsive, navegación interna, búsqueda y filtros sobre los proyectos del backend, estado vacío y estilos de foco/teclado. Incluye login real, registros y un espacio privado adaptado al rol; no se simulan operaciones. La ilustración usa CSS e iconos. Las fuentes de Google tienen fuentes del sistema como respaldo.
 
 Ver [plan de features y commits](docs/PLAN.md). El usuario realiza toda operación de branches, commits, merges y pushes. AGENTS.md es un acuerdo local ignorado por Git.
 
@@ -46,5 +46,7 @@ Copiar .env.example a .env para configurar `VITE_API_URL=http://localhost:3000`,
 
 El catálogo consulta /proyectos, /colectivos, /perfiles y /habilidades. La feature proyectos separa componentes, hooks, servicios y adaptadores. Incluye carga, error con reintento y estado vacío. La búsqueda por texto y los filtros de estado se aplican localmente al catálogo descargado. No guardar secretos en variables VITE: son públicas.
 
+
+Ver también [login, registros y validación](docs/LOGIN_Y_REGISTRO.md). En esta sesión el frontend apunta a la copia actualizada del backend en localhost:3001 mediante .env local.
 
 Referencia funcional actualizada: [contrato del backend y permisos](docs/CONTRATO_BACKEND.md). El servidor local iniciado desde una branch anterior no incluye todavía las funciones de develop; consultar el contrato antes de ampliar la integración.

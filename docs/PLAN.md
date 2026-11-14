@@ -31,3 +31,6 @@ Revisar diseño antes de cerrar esta parte. No crear commits, merges o pushes au
 9. E2E funcional y revisión responsive/accesibilidad.
 
 Los límites de edición, baja y consultas que la API aún no expone están detallados en el contrato; no simular éxitos ni agregar endpoints del frontend que no existan en servidor. Trabajar una feature acotada por vez.
+
+## Avance de login y registro
+Implementados ingreso JWT, sesión por pestaña, registros con DTO reales y espacio privado por rol. Ver docs/LOGIN_Y_REGISTRO.md para validación y límites. Cambios todavía sin commit. Alta de organización pendiente de disponibilidad del catálogo externo; prueba real de colectivo pendiente de cuenta de acceso.
