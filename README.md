@@ -12,6 +12,7 @@ npm run build
 
 Incluye inicio, login/registro, proyectos/perfiles/avances y postulaciones con
 anonimato, aceptación/rechazo y baja de colaboraciones.
+También incluye directorio, contacto autorizado y mensajes internos.
 
 Las operaciones respetan JWT, roles y propiedad del backend existente.
 Los tests usan HTTP simulado y no modifican la base.
