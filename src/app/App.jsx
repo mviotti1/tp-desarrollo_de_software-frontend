@@ -9,7 +9,10 @@ import { MySpacePage } from "../features/panel/pages/MySpacePage.jsx";
 import { CreateProjectPage } from "../features/proyectos/pages/CreateProjectPage.jsx";
 import { ProjectDetailPage } from "../features/proyectos/pages/ProjectDetailPage.jsx";
 import { ProjectsPage } from "../features/proyectos/pages/ProjectsPage.jsx";
+import { CollaboratorsPage } from "../features/colaboradoras/pages/CollaboratorsPage.jsx";
+import { CollaboratorDetailPage } from "../features/colaboradoras/pages/CollaboratorDetailPage.jsx";
 import { CollaborationsPage } from "../features/colaboraciones/pages/CollaborationsPage.jsx";
+import { MessagesPage } from "../features/mensajes/pages/MessagesPage.jsx";
 import { useAuth } from "../features/auth/hooks/useAuth.js";
 
 function ProjectDetailRoute() {
@@ -37,7 +40,13 @@ export function App() {
         />
         <Route element={<ProtectedRoute />}>
           <Route path="/mi-espacio" element={<MySpacePage />} />
+          <Route path="/colaboradoras" element={<CollaboratorsPage />} />
+          <Route
+            path="/colaboradoras/:id"
+            element={<CollaboratorDetailPage />}
+          />
           <Route path="/colaboraciones" element={<CollaborationsPage />} />
+          <Route path="/mensajes" element={<MessagesPage />} />
         </Route>
         <Route element={<ProtectedRoute roles={["colectivo"]} />}>
           <Route path="/proyectos/nuevo" element={<CreateProjectPage />} />

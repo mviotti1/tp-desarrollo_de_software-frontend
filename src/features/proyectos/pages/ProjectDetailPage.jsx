@@ -152,7 +152,17 @@ export function ProjectDetailPage() {
                             {member.anonima || !member.id_colaboradora
                               ? "Participación anónima"
                               : "Participación pública"}
-
+                            {!member.anonima &&
+                              member.id_colaboradora &&
+                              session && (
+                                <Link
+                                  className="small-link"
+                                  to={`/colaboradoras/${member.id_colaboradora}`}
+                                >
+                                  {" "}
+                                  · Ver perfil
+                                </Link>
+                              )}
                           </li>
                         ))}
                       </ul>
@@ -179,6 +189,14 @@ export function ProjectDetailPage() {
                   )}
                   {owner && (
                     <>
+                      <div className="action-row">
+                        <Link
+                          className="small-link"
+                          to={`/colaboradoras?id_perfil=${profile._id}`}
+                        >
+                          Buscar colaboradoras compatibles ↗
+                        </Link>
+                      </div>
                       <ApplicationsManager
                         key={`${profile._id}:${session.token}`}
                         projectId={id}

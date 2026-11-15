@@ -16,3 +16,7 @@ incluidos los merges, y en pull requests cuyo destino sea develop.
 ## feature/postulaciones
 
 Postulaciones, anonimato y colaboraciones. Verificación: 29 pruebas y compilación correcta.
+
+## feature/contacto
+
+Búsqueda, contacto y mensajes. Verificación: 32 pruebas y compilación correcta.

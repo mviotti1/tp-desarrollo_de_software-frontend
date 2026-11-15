@@ -27,6 +27,9 @@ export function MySpacePage() {
           <Link className="button button-small" to="/proyectos/nuevo">
             Crear un proyecto ↗
           </Link>
+          <Link className="small-link" to="/colaboradoras">
+            Buscar colaboradoras
+          </Link>
         </div>
       )}
       <div className="space-grid">

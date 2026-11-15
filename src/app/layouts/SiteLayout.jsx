@@ -70,7 +70,9 @@ export function SiteLayout({ children }) {
                 <NavLink to="/proyectos/nuevo">Crear proyecto</NavLink>
               </>
             )}
+            <NavLink to="/colaboradoras">Buscar colaboradoras</NavLink>
             <NavLink to="/colaboraciones">Mis colaboraciones</NavLink>
+            <NavLink to="/mensajes">Mensajes</NavLink>
           </nav>
         )}
         {children}
