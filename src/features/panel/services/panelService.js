@@ -19,7 +19,7 @@ export async function getNotifications(signal) {
   const { data } = await httpClient.get("/notificaciones", {
     signal,
     requiresAuth: true,
-    params: { page: 1, limit: 5 },
+    params: { page: 1, limit: 3 },
   });
   return data;
 }

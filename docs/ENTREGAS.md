@@ -9,3 +9,6 @@ incluidos los merges, y en pull requests cuyo destino sea develop.
 - Primer commit: infraestructura compartida, sesión independiente de auth,
   layout en app, controles reutilizables y verificaciones de capas.
 - Verificación del primer commit: 13 pruebas aprobadas y compilación correcta.
+
+- Segundo commit: catálogo paginado, creación con perfiles nuevos/existentes, alta de habilidades, detalle, gestión de perfiles y avances.
+- Verificación del bloque: 22 pruebas aprobadas y compilación correcta.

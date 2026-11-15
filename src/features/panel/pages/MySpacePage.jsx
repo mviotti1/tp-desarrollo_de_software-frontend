@@ -22,6 +22,13 @@ export function MySpacePage() {
           {isOrganization ? "Organización" : "Colaboradora"}
         </span>
       </div>
+      {isOrganization && (
+        <div className="action-row">
+          <Link className="button button-small" to="/proyectos/nuevo">
+            Crear un proyecto ↗
+          </Link>
+        </div>
+      )}
       <div className="space-grid">
         <section className="space-card" aria-labelledby="my-projects">
           <h2 id="my-projects">
@@ -51,18 +58,44 @@ export function MySpacePage() {
               </p>
             )}
           <ul>
-            {projects.data.map((project) => (
+            {projects.data.slice(0, 3).map((project) => (
               <li key={project._id}>
                 <strong>{project.titulo}</strong>
                 <span>{project.descripcion}</span>
                 <div className="read-label">
                   {project.finalizado ? "Finalizado" : "En curso"}
                 </div>
+                <Link
+                  className="small-link card-cover-link"
+                  to={`/proyectos/${project._id}`}
+                  aria-label={`${isOrganization ? "Administrar proyecto" : "Ver proyecto y perfiles"}: ${project.titulo}`}
+                >
+                  {isOrganization
+                    ? "Administrar proyecto y postulaciones"
+                    : "Ver proyecto y perfiles"}{" "}
+                  ↗
+                </Link>
               </li>
             ))}
           </ul>
-          <Link className="button button-small" to="/#proyectos">
-            Explorar todos <ArrowUpRight size={16} />
+          {!projects.loading && !projects.error && (
+            <p className="muted-copy">
+              Mostrando {Math.min(3, projects.data.length)} de{" "}
+              {projects.data.length} proyectos.
+            </p>
+          )}
+          <Link
+            className="button button-small"
+            to={
+              isOrganization
+                ? "/proyectos?propios=true"
+                : "/proyectos?compatibles=true"
+            }
+          >
+            {isOrganization
+              ? "Ver todos nuestros proyectos"
+              : "Ver todos los compatibles"}{" "}
+            <ArrowUpRight size={16} />
           </Link>
         </section>
         <section className="space-card" aria-labelledby="my-notifications">
@@ -82,7 +115,7 @@ export function MySpacePage() {
               </p>
             )}
           <ul>
-            {notifications.data.map((item) => (
+            {notifications.data.slice(0, 3).map((item) => (
               <li key={item._id}>
                 {item.contenido}
                 <div className="read-label">

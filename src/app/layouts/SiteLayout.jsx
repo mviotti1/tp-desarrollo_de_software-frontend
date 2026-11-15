@@ -1,7 +1,7 @@
-import { useRouteFocus } from "../hooks/useRouteFocus.js";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { ArrowUpRight, CodeXml } from "lucide-react";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
+import { useRouteFocus } from "../hooks/useRouteFocus.js";
 
 export function SiteLayout({ children }) {
   useRouteFocus();
@@ -29,9 +29,9 @@ export function SiteLayout({ children }) {
           </span>
         </Link>
         <nav aria-label="Navegación principal">
-          <a href="/#proyectos">
+          <Link to="/proyectos">
             Explorar proyectos <ArrowUpRight size={16} />
-          </a>
+          </Link>
           <a href="/#como-funciona">Cómo funciona</a>
         </nav>
         <div className="header-account">
@@ -61,7 +61,19 @@ export function SiteLayout({ children }) {
           )}
         </div>
       </header>
-      <main id="contenido" tabIndex={-1}>{children}</main>
+      <main id="contenido" tabIndex={-1}>
+        {session && (
+          <nav className="workspace-nav wrap" aria-label="Mi cuenta">
+            <NavLink to="/mi-espacio">Mi espacio</NavLink>
+            {session.rol === "colectivo" && (
+              <>
+                <NavLink to="/proyectos/nuevo">Crear proyecto</NavLink>
+              </>
+            )}
+          </nav>
+        )}
+        {children}
+      </main>
       <footer className="site-footer wrap">
         <span>
           código a voluntad<span className="brand-dot"> ✳</span>

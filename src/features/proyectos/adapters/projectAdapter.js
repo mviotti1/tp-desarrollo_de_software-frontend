@@ -25,6 +25,7 @@ export function adaptProjects(projects, organizations, profiles, skills) {
     ];
     return {
       id: project._id,
+      ownerId: String(idOf(project.id_colectivo)),
       title: project.titulo,
       description: project.descripcion,
       organization:

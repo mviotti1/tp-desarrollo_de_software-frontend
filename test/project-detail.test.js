@@ -1,0 +1,128 @@
+import { test, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { AxiosError } from "axios";
+import { httpClient } from "../src/shared/api/httpClient.js";
+import {
+  setSession,
+  clearSession,
+} from "../src/shared/session/sessionStore.js";
+import {
+  getProjectDetail,
+  saveProfile,
+  closeProject,
+  saveLog,
+  deleteLog,
+  associateProfile,
+  detachProfile,
+  deleteProfile,
+} from "../src/features/proyectos/services/projectDetailService.js";
+import { sortProjectLogs } from "../src/features/proyectos/adapters/projectLogs.js";
+import { profileToEditor } from "../src/features/perfiles/adapters/profileEditor.js";
+const originalAdapter = httpClient.defaults.adapter;
+function auth() {
+  const claims = {
+    sub: "o1",
+    rol: "colectivo",
+    usuario: "org",
+    exp: Math.floor(Date.now() / 1000) + 600,
+  };
+  setSession({
+    token: `h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.s`,
+    rol: "colectivo",
+    _id: "o1",
+  });
+}
+afterEach(() => {
+  clearSession();
+  httpClient.defaults.adapter = originalAdapter;
+});
+const response = (config, data) => ({
+  config,
+  headers: {},
+  status: 200,
+  data: { status: "success", data },
+});
+test("detalle usa catálogo y subrecursos públicos, sin inventar GET individual", async () => {
+  const calls = [];
+  httpClient.defaults.adapter = async (config) => {
+    calls.push(config.url);
+    return response(config, config.url === "/proyectos" ? [{ _id: "p1" }] : []);
+  };
+  const detail = await getProjectDetail("p1");
+  assert.equal(detail.project._id, "p1");
+  assert.ok(calls.includes("/proyectos/p1/perfiles"));
+  assert.ok(!calls.includes("/proyectos/p1"));
+});
+test("perfil parcialmente guardado conserva ID para recuperar asociación", async () => {
+  auth();
+  httpClient.defaults.adapter = async (config) => {
+    if (config.method === "post")
+      return response(config, { _id: "f1", descripcion: "Frontend" });
+    throw new AxiosError(
+      "falla",
+      "ERR_BAD_REQUEST",
+      config,
+      {},
+      { status: 500, config, data: { message: "Error interno" } },
+    );
+  };
+  await assert.rejects(
+    saveProfile("p1", null, { descripcion: "Frontend" }),
+    (error) =>
+      error.createdProfile._id === "f1" && /sin duplicarlo/.test(error.message),
+  );
+});
+test("gestión envía rutas y cuerpos de cierre, perfiles y logros con token", async () => {
+  auth();
+  const calls = [];
+  httpClient.defaults.adapter = async (config) => {
+    assert.ok(config.headers.Authorization);
+    calls.push({
+      url: config.url,
+      method: config.method,
+      data: config.data ? JSON.parse(config.data) : undefined,
+    });
+    return response(config, {});
+  };
+  await closeProject("p1");
+  await associateProfile("p1", "f1");
+  await detachProfile("p1", "f1");
+  await deleteProfile("f1");
+  await saveLog("p1", null, { porcentajeConcrecion: 20 });
+  await saveLog("p1", "l1", { porcentajeConcrecion: 50 });
+  await deleteLog("p1", "l1");
+  assert.deepEqual(calls[0].data, { finalizado: true });
+  assert.deepEqual(
+    calls.map((call) => call.method),
+    ["patch", "put", "delete", "delete", "post", "patch", "delete"],
+  );
+  assert.equal(calls[4].url, "/proyectos/p1/logros");
+  assert.equal(calls[6].url, "/proyectos/p1/logros/l1");
+});
+test("avance del mismo día usa desempate por ID sin mutar historial", () => {
+  const logs = [
+    { _id: "0001", fecha: "2026-11-15T12:00:00Z", porcentajeConcrecion: 20 },
+    { _id: "0002", fecha: "2026-11-15T12:00:00Z", porcentajeConcrecion: 50 },
+  ];
+  assert.equal(sortProjectLogs(logs)[0].porcentajeConcrecion, 50);
+  assert.equal(logs[0].porcentajeConcrecion, 20);
+});
+
+test("adaptar perfil conserva habilidades completas y rechaza referencias desconocidas", () => {
+  const profile = {
+    habilidadesRequeridas: ["s1"],
+    habilidadesOpcionales: [{ _id: "s2" }],
+  };
+  const catalog = [
+    { _id: "s1", codigo: "React" },
+    { _id: "s2", codigo: "UX" },
+  ];
+  const editor = profileToEditor(profile, catalog);
+  assert.deepEqual(editor.habilidadesRequeridas, ["React"]);
+  assert.deepEqual(editor.habilidadesOpcionales, ["UX"]);
+  assert.deepEqual(profile.habilidadesRequeridas, ["s1"]);
+  assert.throws(
+    () => profileToEditor(profile, catalog.slice(0, 1)),
+    /no se guardará una versión incompleta/,
+  );
+});

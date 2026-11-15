@@ -1,0 +1,58 @@
+.profile-form fieldset {
+  min-width: 0;
+}
+.profile-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.profile-skills {
+  padding: 16px;
+  border: 1px solid #c4d0b8;
+  border-radius: 12px;
+  margin: 0 0 20px;
+}
+.profile-skills legend {
+  font-size: 13px;
+  font-weight: 700;
+  padding-inline: 5px;
+}
+.profile-skills p {
+  font-size: 12px;
+  color: #617057;
+  margin: 0 0 12px;
+}
+.profile-skills > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+.profile-skills label {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  font-size: 12px;
+  line-height: 1.7;
+  cursor: pointer;
+}
+.profile-skills input {
+  width: 18px;
+  height: 18px;
+  accent-color: #244e37;
+  flex-shrink: 0;
+}
+.profile-actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.profile-form .form-field select {
+  width: 100%;
+}
+@media (max-width: 640px) {
+  .profile-form-grid,
+  .profile-skills > div {
+    grid-template-columns: 1fr;
+  }
+}
