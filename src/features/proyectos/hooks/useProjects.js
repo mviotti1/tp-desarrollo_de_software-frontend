@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getProjects } from "../services/projectService.js";
+import { useSearchParams } from "react-router-dom";
 
 const normalize = (value) =>
   value
@@ -8,7 +9,17 @@ const normalize = (value) =>
     .toLowerCase();
 
 export function useProjects() {
-  const [search, setSearch] = useState("");
+  const [params, setParams] = useSearchParams();
+  const search = params.get("q") || "";
+  const setSearch = (value) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        value ? next.set("q", value) : next.delete("q");
+        return next;
+      },
+      { replace: true },
+    );
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

@@ -1,17 +1,29 @@
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useParams } from "react-router-dom";
 import { HomePage } from "../features/home/pages/HomePage.jsx";
-import { SiteLayout } from "../shared/layouts/SiteLayout.jsx";
+import { SiteLayout } from "./layouts/SiteLayout.jsx";
 import { LoginPage } from "../features/auth/pages/LoginPage.jsx";
 import { RegisterChoicePage } from "../features/auth/pages/RegisterChoicePage.jsx";
 import { RegisterPage } from "../features/auth/pages/RegisterPage.jsx";
 import { ProtectedRoute } from "../features/auth/components/ProtectedRoute.jsx";
 import { MySpacePage } from "../features/panel/pages/MySpacePage.jsx";
+import { CreateProjectPage } from "../features/proyectos/pages/CreateProjectPage.jsx";
+import { ProjectDetailPage } from "../features/proyectos/pages/ProjectDetailPage.jsx";
+import { ProjectsPage } from "../features/proyectos/pages/ProjectsPage.jsx";
+import { useAuth } from "../features/auth/hooks/useAuth.js";
+
+function ProjectDetailRoute() {
+  const { id } = useParams();
+  const { session } = useAuth();
+  return <ProjectDetailPage key={`${id}:${session?.token || "public"}`} />;
+}
 
 export function App() {
   return (
     <SiteLayout>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/proyectos" element={<ProjectsPage />} />
+        <Route path="/proyectos/:id" element={<ProjectDetailRoute />} />
         <Route path="/ingresar" element={<LoginPage />} />
         <Route path="/registro" element={<RegisterChoicePage />} />
         <Route
@@ -24,6 +36,9 @@ export function App() {
         />
         <Route element={<ProtectedRoute />}>
           <Route path="/mi-espacio" element={<MySpacePage />} />
+        </Route>
+        <Route element={<ProtectedRoute roles={["colectivo"]} />}>
+          <Route path="/proyectos/nuevo" element={<CreateProjectPage />} />
         </Route>
         <Route
           path="*"

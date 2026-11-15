@@ -1,0 +1,101 @@
+.select-control {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  text-align: left;
+  border: 1.5px solid #a8ba98;
+  border-radius: 13px 16px 7px 13px;
+  background: #fffdf7;
+  color: #263a2d;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: 0 2px 0 #dfe5d5;
+  cursor: pointer;
+}
+.select-trigger > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.select-chevron {
+  display: flex;
+  flex-shrink: 0;
+  color: #466740;
+}
+.select-trigger[data-state="open"] {
+  border-color: #244e37;
+  background: #f0f5e7;
+}
+.select-trigger[aria-invalid="true"] {
+  border-color: #b74731;
+}
+.select-trigger:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.select-trigger:focus-visible {
+  outline: 3px solid #b43f29;
+  outline-offset: 4px;
+}
+.select-menu {
+  z-index: 100;
+  min-width: var(--radix-select-trigger-width);
+  max-width: calc(100vw - 24px);
+  max-height: min(360px, var(--radix-select-content-available-height));
+  overflow: hidden;
+  border: 1.5px solid #9fb58d;
+  border-radius: 13px 16px 8px 13px;
+  background: #fffdf7;
+  color: #263a2d;
+  box-shadow: 4px 5px 0 #c5d1b8;
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+}
+.select-options {
+  padding: 6px;
+}
+.select-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 36px 10px 12px;
+  border-radius: 8px 11px 5px 8px;
+  line-height: 1.5;
+  user-select: none;
+  cursor: pointer;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.select-option[data-highlighted] {
+  background: #e6f0d0;
+  color: #193f29;
+}
+.select-option[data-state="checked"] {
+  background: #244e37;
+  color: #fffdf7;
+}
+.select-option[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.select-check {
+  position: absolute;
+  right: 11px;
+  display: inline-flex;
+}
+.select-scroll {
+  display: flex;
+  justify-content: center;
+  padding: 5px;
+  background: #f0f5e7;
+}

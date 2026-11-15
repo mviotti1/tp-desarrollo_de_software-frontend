@@ -233,10 +233,15 @@ form > fieldset {
 }
 .button:disabled,
 fieldset:disabled button {
-  cursor: wait;
+  cursor: not-allowed;
   opacity: 0.65;
   transform: none;
   box-shadow: none;
+}
+
+.button[aria-busy="true"],
+[aria-busy="true"] .button:disabled {
+  cursor: wait;
 }
 input:disabled,
 select:disabled,
@@ -293,6 +298,7 @@ textarea:disabled {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 25px;
+  align-items: start;
   margin-top: 30px;
 }
 .space-card {
@@ -314,6 +320,7 @@ textarea:disabled {
   list-style: none;
 }
 .space-card li {
+  position: relative;
   padding: 15px 0;
   border-top: 1px solid #e0e5d6;
   font-size: 13px;
@@ -346,11 +353,24 @@ textarea:disabled {
   white-space: nowrap;
 }
 .session-link {
+  border: 1.5px solid #9eaf8d;
+  border-radius: 13px 17px 6px 13px;
+  background: #edf2df;
+  padding: 10px 16px;
+  box-shadow: 0 3px 0 #cbd5bb;
+  min-height: 48px;
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease;
   display: flex;
   flex-direction: column;
   gap: 4px;
   font-size: 13px;
   font-weight: 700;
+}
+.session-link:hover {
+  background: #e2ebcf;
+  box-shadow: 0 4px 0 #b6c5a5;
 }
 @media (max-width: 1000px) {
   .auth-layout {

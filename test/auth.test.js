@@ -6,7 +6,7 @@ import {
   setSession,
   clearSession,
   getSession,
-} from "../src/features/auth/services/sessionStore.js";
+} from "../src/shared/session/sessionStore.js";
 import { httpClient } from "../src/shared/api/httpClient.js";
 
 const session = (

@@ -148,10 +148,22 @@ export function HomePage() {
         <div className="project-grid">
           {!loading &&
             !error &&
-            projects.map((project) => (
-              <ProjectCard key={project.id} project={project} />
-            ))}
+            projects
+              .slice(0, 6)
+              .map((project) => (
+                <ProjectCard key={project.id} project={project} />
+              ))}
         </div>
+        {!loading && !error && projects.length > 6 && (
+          <p className="catalog-more">
+            <Link
+              className="button button-small"
+              to={`/proyectos${search ? `?q=${encodeURIComponent(search)}` : ""}`}
+            >
+              Ver los {projects.length} proyectos encontrados ↗
+            </Link>
+          </p>
+        )}
         {!loading && !error && projects.length === 0 && (
           <div className="empty-state">
             <h3>

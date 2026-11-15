@@ -6,7 +6,11 @@ export function ProtectedRoute({ roles }) {
   const location = useLocation();
   if (!session)
     return (
-      <Navigate to="/ingresar" replace state={{ from: location.pathname }} />
+      <Navigate
+        to="/ingresar"
+        replace
+        state={{ from: location.pathname + location.search }}
+      />
     );
   if (roles && !roles.includes(session.rol))
     return (

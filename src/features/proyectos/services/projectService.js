@@ -1,4 +1,5 @@
 import { httpClient } from "../../../shared/api/httpClient.js";
+import { getOrganizations } from "../../colectivos/services/collectiveService.js";
 import { adaptProjects } from "../adapters/projectAdapter.js";
 
 function readCollection({ data }) {
@@ -6,24 +7,6 @@ function readCollection({ data }) {
     throw new Error("Respuesta inesperada del servidor.");
   }
   return data.data;
-}
-
-async function getOrganizations(signal) {
-  const first = await httpClient.get("/colectivos", {
-    signal,
-    params: { page: 1, limit: 50 },
-  });
-  const organizations = readCollection(first);
-  // El backend anterior no pagina; develop devuelve totalPages junto a data.
-  const totalPages = first.data.totalPages ?? 1;
-  for (let page = 2; page <= totalPages; page += 1) {
-    const response = await httpClient.get("/colectivos", {
-      signal,
-      params: { page, limit: 50 },
-    });
-    organizations.push(...readCollection(response));
-  }
-  return organizations;
 }
 
 export async function getProjects(signal) {
@@ -35,4 +18,16 @@ export async function getProjects(signal) {
   const [projects, profiles, skills] = responses.map(readCollection);
   const organizations = await getOrganizations(signal);
   return adaptProjects(projects, organizations, profiles, skills);
+}
+
+export async function getProjectCatalog({ compatible = false, signal } = {}) {
+  const projects = await getProjects(signal);
+  if (!compatible) return projects;
+  const { data } = await httpClient.get("/proyectos", {
+    signal,
+    requiresAuth: true,
+    params: { compatibles: true },
+  });
+  const ids = new Set(data.data.map((item) => item._id));
+  return projects.filter((item) => ids.has(item.id));
 }
