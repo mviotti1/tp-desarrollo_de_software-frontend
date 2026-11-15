@@ -1,8 +1,7 @@
 # Código a Voluntad · Frontend
 
-React con JavaScript, Vite, React Router y Axios, organizado por funcionalidades.
-
-## Ejecutar y verificar
+React con JavaScript, Vite, React Router y Axios. Configurar VITE_API_URL en .env
+a partir de .env.example; el backend se ejecuta por separado.
 
 ```sh
 npm ci
@@ -11,16 +10,10 @@ npm test
 npm run build
 ```
 
-Configurar VITE_API_URL en .env a partir de .env.example. El backend se ejecuta por separado.
-Los tests usan HTTP simulado; no requieren MongoDB ni modifican datos reales.
+Incluye inicio, login/registro, proyectos/perfiles/avances y postulaciones con
+anonimato, aceptación/rechazo y baja de colaboraciones.
 
-## Funcionalidades
-
-Inicio, login y registro por rol, catálogo de proyectos, creación con perfiles nuevos o
-existentes, alta de habilidades, detalle, administración de perfiles, avances y cierre.
-Las operaciones de administración requieren ser la organización dueña del proyecto.
-
-Ver [entregas y validación](docs/ENTREGAS.md), [arquitectura](docs/ARQUITECTURA_FRONTEND.md)
+Las operaciones respetan JWT, roles y propiedad del backend existente.
+Los tests usan HTTP simulado y no modifican la base.
+Ver [entregas](docs/ENTREGAS.md), [arquitectura](docs/ARQUITECTURA_FRONTEND.md)
 y [contrato del backend](docs/CONTRATO_BACKEND.md).
-
-Los siguientes bloques incorporarán postulaciones, colaboraciones, contacto, mensajes y avisos.

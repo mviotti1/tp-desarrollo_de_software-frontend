@@ -1,0 +1,81 @@
+.application-box,
+.applications-manager {
+  border-top: 1px solid #d7dfcc;
+  margin-top: 20px;
+  padding-top: 18px;
+}
+.application-box p,
+.applications-manager p {
+  line-height: 1.75;
+  font-size: 13px;
+}
+.application-help {
+  color: #65745c;
+  font-size: 12px !important;
+}
+.application-checkbox {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.7;
+  padding-block: 12px;
+}
+.application-checkbox input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #244e37;
+}
+.application-list {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0;
+}
+.application-list > li {
+  padding: 18px;
+  border: 1px solid #d1dbc5;
+  border-radius: 12px;
+  background: #fffdf6;
+  margin-bottom: 14px;
+}
+.application-list-heading,
+.application-actions,
+.application-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.application-list-heading {
+  justify-content: space-between;
+}
+.application-status {
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #e8efda;
+  font-size: 11px;
+}
+.application-actions {
+  margin-top: 12px;
+}
+.application-confirm {
+  margin-top: 16px;
+  padding: 16px;
+  background: #f5eedb;
+  border: 1px solid #e2d2a8;
+  border-radius: 10px;
+}
+.application-pagination {
+  justify-content: space-between;
+  font-size: 12px;
+}
+@media (max-width: 500px) {
+  .application-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .application-pagination {
+    gap: 8px;
+  }
+}

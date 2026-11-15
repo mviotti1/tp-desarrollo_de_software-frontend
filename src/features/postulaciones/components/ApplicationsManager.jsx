@@ -1,0 +1,200 @@
+import { ConfirmDialog } from "../../../shared/components/ConfirmDialog.jsx";
+import { useSearchParams } from "react-router-dom";
+import { useAuth } from "../../auth/hooks/useAuth.js";
+import { useApplicationReview } from "../hooks/useApplicationReview.js";
+import "../styles/applications.css";
+
+const statusNames = {
+  pendiente: "Pendiente",
+  aceptada: "Aceptada",
+  rechazada: "Rechazada",
+  cancelada: "Cancelada",
+};
+
+export function ApplicationsManager({
+  projectId,
+  profileId,
+  profileName,
+  onChanged,
+  projectFinished = false,
+}) {
+  const { session } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const pageKey = `postulacionesPage_${profileId}`;
+  const rawPage = Number(params.get(pageKey));
+  const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+  const {
+    applications,
+    confirmation,
+    setConfirmation,
+    pending,
+    notice,
+    error,
+    requestDecision,
+    decide,
+  } = useApplicationReview({
+    session,
+    projectId,
+    profileId,
+    page,
+    projectFinished,
+    onChanged,
+  });
+  if (session?.rol !== "colectivo") return null;
+  function changePage(next) {
+    setConfirmation(null);
+    setParams((current) => {
+      const updated = new URLSearchParams(current);
+      updated.set(pageKey, String(next));
+      return updated;
+    });
+  }
+  return (
+    <section
+      className="applications-manager"
+      aria-label={`Postulaciones de ${profileName || "este perfil"}`}
+    >
+      <h3>Postulaciones recibidas</h3>
+      {projectFinished && (
+        <p className="application-help">
+          El proyecto está finalizado. Podés revisar sus postulaciones, pero ya
+          no aceptar nuevas colaboraciones.
+        </p>
+      )}
+      {applications.loading && <p role="status">Cargando postulaciones…</p>}
+      {applications.error && (
+        <div className="form-error" role="alert">
+          <p>{applications.error}</p>
+          <button
+            type="button"
+            className="filter"
+            onClick={applications.refresh}
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
+      {notice && (
+        <p className="form-success" role="status">
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {!applications.loading &&
+        !applications.error &&
+        applications.data.length === 0 && (
+          <p>Todavía no hay postulaciones en esta página.</p>
+        )}
+      <ul className="application-list">
+        {applications.data.map((item, index) => (
+          <li key={item._id}>
+            <div className="application-list-heading">
+              <strong>
+                {item.cuentaGit || `Postulación ${(page - 1) * 5 + index + 1}`}
+              </strong>
+              <span className="application-status">
+                {statusNames[item.estado] || item.estado}
+              </span>
+            </div>
+            <p>
+              {item.anonima
+                ? "Solicita participación pública anónima."
+                : "Participación pública con identidad."}
+            </p>
+            {!item.cuentaGit && (
+              <p className="application-help">
+                La cuenta Git se comparte recién al aceptar la postulación.
+              </p>
+            )}
+            <p className="application-help">
+              Habilidades declaradas:{" "}
+              {item.skillTitles?.join(" · ") || "Sin información disponible"}.
+              El backend comprobará el perfil y el cupo al aceptar.
+            </p>
+            {item.estado === "pendiente" && (
+              <div className="application-actions">
+                <button
+                  type="button"
+                  className="button button-small"
+                  disabled={pending || projectFinished}
+                  onClick={() =>
+                    requestDecision({ id: item._id, state: "aceptada" })
+                  }
+                >
+                  Aceptar
+                </button>
+                <button
+                  type="button"
+                  className="filter"
+                  disabled={pending}
+                  onClick={() =>
+                    requestDecision({ id: item._id, state: "rechazada" })
+                  }
+                >
+                  Rechazar
+                </button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {applications.totalPages > 1 && (
+        <nav
+          className="application-pagination"
+          aria-label={`Páginas de postulaciones de ${profileName || "este perfil"}`}
+        >
+          <button
+            type="button"
+            className="filter"
+            disabled={pending || applications.loading || page <= 1}
+            onClick={() => changePage(page - 1)}
+          >
+            Anterior
+          </button>
+          <span>
+            Página {page} de {applications.totalPages}
+          </span>
+          <button
+            type="button"
+            className="filter"
+            disabled={
+              pending || applications.loading || page >= applications.totalPages
+            }
+            onClick={() => changePage(page + 1)}
+          >
+            Siguiente
+          </button>
+        </nav>
+      )}
+      {!applications.loading && page > applications.totalPages && page > 1 && (
+        <button type="button" className="filter" onClick={() => changePage(1)}>
+          Volver a la primera página
+        </button>
+      )}
+      <ConfirmDialog
+        open={Boolean(confirmation)}
+        title={
+          confirmation?.state === "aceptada"
+            ? "¿Aceptar esta postulación?"
+            : "¿Rechazar esta postulación?"
+        }
+        confirmLabel="Confirmar decisión"
+        pending={pending}
+        error={error}
+        onCancel={() => setConfirmation(null)}
+        onConfirm={decide}
+      >
+        <p>Perfil: {profileName || "perfil seleccionado"}.</p>
+        <p>
+          {confirmation?.state === "aceptada"
+            ? "Se incorporará a la persona al proyecto si cumple las habilidades y hay cupo disponible."
+            : "La solicitud quedará rechazada y no se creará una colaboración."}
+        </p>
+      </ConfirmDialog>
+    </section>
+  );
+}
