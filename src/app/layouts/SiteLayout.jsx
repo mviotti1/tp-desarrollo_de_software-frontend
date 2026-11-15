@@ -65,6 +65,11 @@ export function SiteLayout({ children }) {
         {session && (
           <nav className="workspace-nav wrap" aria-label="Mi cuenta">
             <NavLink to="/mi-espacio">Mi espacio</NavLink>
+            <NavLink to="/mi-perfil">
+              {session.rol === "colectivo"
+                ? "Nuestra organización"
+                : "Mi perfil"}
+            </NavLink>
             {session.rol === "colectivo" && (
               <>
                 <NavLink to="/proyectos/nuevo">Crear proyecto</NavLink>
@@ -73,6 +78,7 @@ export function SiteLayout({ children }) {
             <NavLink to="/colaboradoras">Buscar colaboradoras</NavLink>
             <NavLink to="/colaboraciones">Mis colaboraciones</NavLink>
             <NavLink to="/mensajes">Mensajes</NavLink>
+            <NavLink to="/notificaciones">Avisos</NavLink>
           </nav>
         )}
         {children}
