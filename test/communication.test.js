@@ -10,6 +10,10 @@ import {
   getMessages,
   sendMessage,
 } from "../src/features/mensajes/services/messageService.js";
+import {
+  getNotifications,
+  markRead,
+} from "../src/features/notificaciones/services/notificationService.js";
 
 const originalAdapter = httpClient.defaults.adapter;
 function signIn(role = "colectivo") {
@@ -102,3 +106,34 @@ test("enviar mensaje usa el DTO estricto y emisor del token", async () => {
   );
 });
 
+test("notificaciones consulta una página privada con los metadatos del backend", async () => {
+  signIn();
+  httpClient.defaults.adapter = async (config) => {
+    assert.equal(config.url, "/notificaciones");
+    assert.equal(config.requiresAuth, true);
+    assert.deepEqual(config.params, { page: 2, limit: 10 });
+    return respond(
+      config,
+      [{ _id: "notice-1", contenido: "Una novedad", leido: false }],
+      { total: 11, totalPages: 2, page: 2, limit: 10 },
+    );
+  };
+  const result = await getNotifications(2);
+  assert.equal(result.data[0].leido, false);
+  assert.equal(result.total, 11);
+});
+
+test("marcar aviso como leído manda solo leido true y conserva el conflicto 409", async () => {
+  signIn();
+  const conflict = Object.assign(new Error("Ya leído"), {
+    response: { status: 409 },
+  });
+  httpClient.defaults.adapter = async (config) => {
+    assert.equal(config.url, "/notificaciones/notice-1");
+    assert.equal(config.method, "patch");
+    assert.equal(config.requiresAuth, true);
+    assert.deepEqual(JSON.parse(config.data), { leido: true });
+    throw conflict;
+  };
+  await assert.rejects(markRead("notice-1"), (error) => error === conflict);
+});

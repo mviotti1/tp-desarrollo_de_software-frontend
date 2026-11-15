@@ -1,3 +1,4 @@
+import { SelectInput } from "../../../shared/components/SelectInput.jsx";
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
@@ -15,6 +16,7 @@ export function RegisterPage({ role }) {
   const isOrganization = role === "colectivo";
   const {
     options,
+    provinces,
     loading,
     catalogError,
     error,
@@ -25,10 +27,22 @@ export function RegisterPage({ role }) {
     addOption,
   } = useRegistration(role);
   const [locationQuery, setLocationQuery] = useState("");
+  const [provinceId, setProvinceId] = useState("");
   const [localError, setLocalError] = useState("");
   const [creatingSkill, setCreatingSkill] = useState(false);
   const navigate = useNavigate();
   const visibleLocations = options
+    .filter(
+      (item) =>
+        !provinceId ||
+        String(
+          item.province?.id ||
+            item.provincia?.id ||
+            item.province_id ||
+            item.idProvincia ||
+            "",
+        ).padStart(2, "0") === provinceId,
+    )
     .filter((item) =>
       [item.name, item.nombre, item.province?.name, item.provincia?.nombre]
         .filter(Boolean)
@@ -90,6 +104,21 @@ export function RegisterPage({ role }) {
           ...(values.get("presentacion").trim()
             ? { presentacion: values.get("presentacion").trim() }
             : {}),
+          ...(values.get("nombre")?.trim()
+            ? { nombre: values.get("nombre").trim() }
+            : {}),
+          ...(values.get("apellido")?.trim()
+            ? { apellido: values.get("apellido").trim() }
+            : {}),
+          ...(values.get("pronombres")?.trim()
+            ? {
+                pronombres: values
+                  .get("pronombres")
+                  .split(",")
+                  .map((value) => value.trim())
+                  .filter(Boolean),
+              }
+            : {}),
         };
     if (await submit(payload))
       navigate("/ingresar", {
@@ -126,7 +155,11 @@ export function RegisterPage({ role }) {
               ? "No pudimos cargar las localidades necesarias para registrar tu organización."
               : "No pudimos cargar las habilidades."}
           </p>
-          <p>{catalogError}</p>
+          <p>
+            {isOrganization
+              ? "El catálogo de ubicaciones no está disponible en este momento. Conservamos los datos que escribiste: podés volver a intentar más tarde."
+              : catalogError}
+          </p>
           <button type="button" className="filter" onClick={retry}>
             Volver a intentar
           </button>
@@ -158,7 +191,7 @@ export function RegisterPage({ role }) {
               </FormField>
               <FormField label="Tipo de organización" error={fieldErrors.tipo}>
                 {(props) => (
-                  <select {...props} name="tipo" required defaultValue="">
+                  <SelectInput {...props} name="tipo" required defaultValue="">
                     <option value="" disabled>
                       Elegí una opción
                     </option>
@@ -168,7 +201,27 @@ export function RegisterPage({ role }) {
                     </option>
                     <option value="ONG">ONG</option>
                     <option value="asamblea">Asamblea</option>
-                  </select>
+                  </SelectInput>
+                )}
+              </FormField>
+              <FormField label="Provincia (opcional)">
+                {(props) => (
+                  <SelectInput
+                    {...props}
+                    value={provinceId}
+                    onValueChange={setProvinceId}
+                    disabled={loading || Boolean(catalogError)}
+                  >
+                    <option value="">Todas las provincias</option>
+                    {provinces.map((item) => (
+                      <option
+                        key={item.id}
+                        value={String(item.id).padStart(2, "0")}
+                      >
+                        {item.name || item.nombre}
+                      </option>
+                    ))}
+                  </SelectInput>
                 )}
               </FormField>
               <FormField
@@ -184,7 +237,7 @@ export function RegisterPage({ role }) {
                 error={fieldErrors["ubicacion.idLocalidad"]}
               >
                 {(props) => (
-                  <select
+                  <SelectInput
                     {...props}
                     name="idLocalidad"
                     required
@@ -197,7 +250,7 @@ export function RegisterPage({ role }) {
                         {locationLabel(item)}
                       </option>
                     ))}
-                  </select>
+                  </SelectInput>
                 )}
               </FormField>
               <FormField
@@ -240,6 +293,23 @@ export function RegisterPage({ role }) {
                   />
                 )}
               </FormField>
+              <div className="two-fields">
+                <FormField
+                  label="Nombre (opcional)"
+                  name="nombre"
+                  autoComplete="given-name"
+                />
+                <FormField
+                  label="Apellido (opcional)"
+                  name="apellido"
+                  autoComplete="family-name"
+                />
+              </div>
+              <FormField
+                label="Pronombres (opcional)"
+                name="pronombres"
+                hint="Por ejemplo: ella, él, elle. Si usás más de uno, separalos con comas."
+              />
               <label className="checkbox-field">
                 <input
                   type="checkbox"

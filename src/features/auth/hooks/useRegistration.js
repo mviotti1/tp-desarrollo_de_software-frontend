@@ -7,6 +7,7 @@ import { apiError } from "../../../shared/api/apiError.js";
 
 export function useRegistration(role) {
   const [options, setOptions] = useState([]);
+  const [provinces, setProvinces] = useState([]);
   const [loading, setLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
   const [error, setError] = useState("");
@@ -23,7 +24,10 @@ export function useRegistration(role) {
     setOptions([]);
     getRegistrationCatalogs(role, controller.signal)
       .then((data) => {
-        if (!controller.signal.aborted) setOptions(data);
+        if (!controller.signal.aborted) {
+          setOptions(data.options);
+          setProvinces(data.provinces);
+        }
       })
       .catch((err) => {
         if (!controller.signal.aborted) setCatalogError(apiError(err));
@@ -64,6 +68,7 @@ export function useRegistration(role) {
   }
   return {
     options,
+    provinces,
     loading,
     catalogError,
     error,

@@ -20,3 +20,7 @@ Postulaciones, anonimato y colaboraciones. Verificación: 29 pruebas y compilaci
 ## feature/contacto
 
 Búsqueda, contacto y mensajes. Verificación: 32 pruebas y compilación correcta.
+
+## feature/cuenta
+
+Cuenta, avisos y cierre de integración. Verificación: 53 pruebas y compilación correcta.

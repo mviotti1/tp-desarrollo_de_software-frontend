@@ -133,6 +133,9 @@ export function MySpacePage() {
               {notifications.total}.
             </p>
           )}
+          <Link className="small-link" to="/notificaciones">
+            Ver todos mis avisos ↗
+          </Link>
         </section>
       </div>
       {(projects.error || notifications.error) && (
