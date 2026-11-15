@@ -1,6 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 import { HomePage } from "../features/home/pages/HomePage.jsx";
-import { SiteLayout } from "../shared/layouts/SiteLayout.jsx";
+import { SiteLayout } from "./layouts/SiteLayout.jsx";
 import { LoginPage } from "../features/auth/pages/LoginPage.jsx";
 import { RegisterChoicePage } from "../features/auth/pages/RegisterChoicePage.jsx";
 import { RegisterPage } from "../features/auth/pages/RegisterPage.jsx";

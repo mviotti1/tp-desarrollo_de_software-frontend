@@ -1,8 +1,10 @@
+import { useRouteFocus } from "../hooks/useRouteFocus.js";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowUpRight, CodeXml } from "lucide-react";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 
 export function SiteLayout({ children }) {
+  useRouteFocus();
   const { session, logout } = useAuth();
   const navigate = useNavigate();
   function endSession() {
@@ -59,7 +61,7 @@ export function SiteLayout({ children }) {
           )}
         </div>
       </header>
-      <main id="contenido">{children}</main>
+      <main id="contenido" tabIndex={-1}>{children}</main>
       <footer className="site-footer wrap">
         <span>
           código a voluntad<span className="brand-dot"> ✳</span>

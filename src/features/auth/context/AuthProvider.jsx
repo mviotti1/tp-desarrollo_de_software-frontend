@@ -4,7 +4,7 @@ import {
   getSession,
   setSession,
   subscribeSession,
-} from "../services/sessionStore.js";
+} from "../../../shared/session/sessionStore.js";
 
 export const AuthContext = createContext(null);
 

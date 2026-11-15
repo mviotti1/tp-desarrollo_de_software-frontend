@@ -1,0 +1,11 @@
+# Entregas del frontend
+
+La base de inicio, catálogo, login y registro se integró desde feature/inicio a develop.
+GitHub Actions ejecuta npm ci, npm test y npm run build en cada push a develop,
+incluidos los merges, y en pull requests cuyo destino sea develop.
+
+## feature/proyectos
+
+- Primer commit: infraestructura compartida, sesión independiente de auth,
+  layout en app, controles reutilizables y verificaciones de capas.
+- Verificación del primer commit: 13 pruebas aprobadas y compilación correcta.
