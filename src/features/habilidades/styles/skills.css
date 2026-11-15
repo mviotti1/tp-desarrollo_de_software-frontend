@@ -1,0 +1,48 @@
+.new-skill-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #d3ddc7;
+}
+.skill-add-toggle {
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  text-align: left;
+  color: #244e37;
+}
+.new-skill-editor {
+  background: #f4f7ec;
+  border: 1px solid #c5d0b7;
+  border-radius: 12px;
+  padding: 18px;
+}
+.new-skill-editor h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+.new-skill-editor .form-field > label {
+  display: block;
+  padding: 0;
+  font-size: 12px;
+}
+.new-skill-editor p {
+  line-height: 1.7;
+}
+.skill-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+.skill-editor-actions .filter {
+  min-height: 42px;
+}
+@media (max-width: 480px) {
+  .new-skill-editor {
+    padding: 14px;
+  }
+  .skill-editor-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
