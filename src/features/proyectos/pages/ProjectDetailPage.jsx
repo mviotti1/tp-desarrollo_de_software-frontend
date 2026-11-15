@@ -1,3 +1,4 @@
+import { useApplicant } from "../../postulaciones/hooks/useApplicant.js";
 import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../../auth/hooks/useAuth.js";
@@ -7,6 +8,8 @@ import { useProjectDetail } from "../hooks/useProjectDetail.js";
 import { isProfileOpen } from "../adapters/recruitment.js";
 import { ProfileManagement } from "../components/ProfileManagement.jsx";
 import { ProjectProgress } from "../components/ProjectProgress.jsx";
+import { ApplyToProfile } from "../../postulaciones/components/ApplyToProfile.jsx";
+import { ApplicationsManager } from "../../postulaciones/components/ApplicationsManager.jsx";
 
 const commitmentLabels = {
   horas_totales: "horas en total",
@@ -24,6 +27,14 @@ export function ProjectDetailPage() {
   const location = useLocation();
   const { session } = useAuth();
   const { resource, action, close } = useProjectDetail(id);
+  const applicant = useApplicant(
+    session,
+    Boolean(
+      resource.data &&
+      !resource.data.project.finalizado &&
+      resource.data.profiles.some(isProfileOpen),
+    ),
+  );
   const [confirmClose, setConfirmClose] = useState(false);
   if (!resource.data)
     return (
@@ -45,7 +56,8 @@ export function ProjectDetailPage() {
     <section className="page-container wrap">
       {location.state?.created && (
         <p className="form-success" role="status">
-          El proyecto ya está publicado. Desde acá podés gestionar sus perfiles y avances.
+          El proyecto ya está publicado. Desde acá podés gestionar sus perfiles,
+          postulaciones y avances.
         </p>
       )}
       <Link className="small-link" to="/proyectos">
@@ -146,9 +158,37 @@ export function ProjectDetailPage() {
                       </ul>
                     </details>
                   )}
-
-
-
+                  {open && session?.rol === "colaboradora" && (
+                    <ApplyToProfile
+                      key={`${profile._id}:${session.token}`}
+                      projectId={id}
+                      profile={profile}
+                      skillCatalog={skills}
+                      applicant={applicant}
+                      onApplied={() => {}}
+                    />
+                  )}
+                  {open && !session && (
+                    <Link
+                      className="button button-small"
+                      to="/ingresar"
+                      state={{ from: `/proyectos/${id}` }}
+                    >
+                      Ingresá para postularte
+                    </Link>
+                  )}
+                  {owner && (
+                    <>
+                      <ApplicationsManager
+                        key={`${profile._id}:${session.token}`}
+                        projectId={id}
+                        profileId={profile._id}
+                        profileName={profile.descripcion}
+                        projectFinished={project.finalizado}
+                        onChanged={resource.reload}
+                      />
+                    </>
+                  )}
                 </article>
               );
             })}
