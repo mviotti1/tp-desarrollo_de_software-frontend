@@ -32,8 +32,8 @@ Revisión: 15/11/2026. Fuente: tercera entrega del TP integrador Código a Volun
 
 ## Plan de modificaciones y revisión, sin cambiar backend
 
-1. Revisar/aprobar el código de los cuatro bloques de docs/REVISION_EN_4_COMMITS.md, comenzando por proyecto/perfiles/avance. Crear commits solo por pedido del usuario.
-2. Ejecutar revisión manual responsive con ambos roles: escritorio, tablet y móvil; validar foco/teclado, textos, retornos, formularios y estados de carga/error/vacío. El bloqueo de herramienta visual queda registrado, no equivale a revisión aprobada.
+1. Los cuatro bloques de docs/REVISION_EN_4_COMMITS.md ya están publicados en ramas e integrados a develop mediante merges que conservan sus commits. Las próximas mejoras también deben pasar por una rama; no crear commits directamente sobre develop.
+2. La revisión visual real comprobó navegación y roles, tarjetas, selectores, confirmaciones y estabilidad del encabezado. La mejora de recorridos agrega accesos visibles a perfiles, postulaciones y administración, identifica la organización y ofrece una página independiente /proyectos/:id/avances. Se comprobó su consulta pública y gestión como organización, además de la adaptación móvil a 390 px sin desborde horizontal. Las pruebas DOM verifican también que una colaboradora no recibe controles de gestión. Continuar esta revisión cuando se incorporen pantallas.
 3. Hacer una prueba E2E en navegador real del recorrido crear proyecto/perfil → postularse anónimamente → aceptar → ver colaboración → desanotar. Usar entorno/datos de prueba acordados; no ejecutar seed en la base actual.
 4. Verificar organización cuando vuelva el servicio externo de provincias/localidades. El formulario y POST ya usan el contrato existente; no cambiarlo ni inventar datos por la caída.
 5. Validar manualmente los casos de API 401, 403, 404, 409 y 422 en las pantallas correspondientes, sin confundir rechazo del servidor con éxito local.
@@ -48,3 +48,10 @@ Revisión: 15/11/2026. Fuente: tercera entrega del TP integrador Código a Volun
 - E2E de funcionalidad en navegador real: pendiente, no confundir con test de carga de página o tests DOM.
 - Test de integración de un controlador del backend: fuera del repositorio frontend y del alcance acordado. No se modifica backend para cumplirlo desde acá.
 - Despliegue: pendiente de coordinación; desarrollo actual local.
+
+## Revisión de contrato y límites de la evidencia
+
+- Se contrastaron las 33 operaciones de negocio del Swagger con los routers de origin/develop: tienen recorrido en el frontend. El Swagger omite algunos parámetros de paginación que sí admite el código; prevalece el contrato efectivo documentado en CONTRATO_BACKEND.md.
+- El backend actual entrega id_perfil en las colaboraciones. Los registros antiguos que no lo tengan no permiten deducir a qué perfil pertenece cada integrante; no se asignan por sus habilidades ni se modifica la base para corregirlos durante la auditoría.
+- Revisar con el equipo el anonimato antes de la aceptación: el alta de colaboradora genera avisos que incluyen cuentaGit (colaboradoraService.js y domain/notificacion.js). Ocultarlo en esta UI no corrige lo que entrega el servidor. No se cambió el backend.
+- La consulta visual y el login reales no equivalen a un E2E completo con escrituras. La revisión no ejecutó el seed ni creó, aceptó o eliminó registros de la base.

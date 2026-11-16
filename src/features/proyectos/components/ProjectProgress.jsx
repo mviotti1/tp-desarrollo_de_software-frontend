@@ -1,6 +1,7 @@
 import { LogForm } from "./LogForm.jsx";
 import { ConfirmDialog } from "../../../shared/components/ConfirmDialog.jsx";
 import { useProjectProgress } from "../hooks/useProjectProgress.js";
+import { Link } from "react-router-dom";
 
 function SafeLink({ url, children }) {
   try {
@@ -16,7 +17,13 @@ function SafeLink({ url, children }) {
   );
 }
 
-export function ProjectProgress({ project, logs, owner, onChanged }) {
+export function ProjectProgress({
+  project,
+  logs,
+  owner,
+  onChanged,
+  preview = false,
+}) {
   const {
     editing,
     setEditing,
@@ -89,7 +96,7 @@ export function ProjectProgress({ project, logs, owner, onChanged }) {
       {sorted.length > 0 && (
         <h3 className="history-heading">Historial de avances</h3>
       )}
-      {sorted.map((log) => (
+      {(preview ? sorted.slice(0, 3) : sorted).map((log) => (
         <article className="log-entry" key={log._id}>
           <h4>Avance del proyecto: {log.porcentajeConcrecion}%</h4>
           {log.fecha && (
@@ -124,6 +131,11 @@ export function ProjectProgress({ project, logs, owner, onChanged }) {
           )}
         </article>
       ))}
+      {preview && (
+        <Link className="small-link" to={`/proyectos/${project._id}/avances`}>
+          Ver historial completo de avances ↗
+        </Link>
+      )}
       {action.error && (
         <p className="form-error" role="alert">
           {action.error}

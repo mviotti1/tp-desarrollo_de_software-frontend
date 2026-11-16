@@ -45,7 +45,8 @@ export function ProjectDetailPage() {
         <ResourceFeedback {...resource} onRetry={resource.reload} />
       </section>
     );
-  const { project, profiles, skills, collaborations, logs } = resource.data;
+  const { project, profiles, skills, collaborations, logs, organization } =
+    resource.data;
   const owner =
     session?.rol === "colectivo" &&
     session.id === String(project.id_colectivo?._id || project.id_colectivo);
@@ -69,18 +70,46 @@ export function ProjectDetailPage() {
           <span className="role-badge">
             {project.finalizado ? "Proyecto finalizado" : "Proyecto en curso"}
           </span>
+          {organization && (
+            <p className="project-organization">
+              Un proyecto de <strong>{organization.nombre}</strong>
+            </p>
+          )}
           <p className="detail-description">{project.descripcion}</p>
         </div>
-        {owner && !project.finalizado && (
-          <button className="filter" onClick={() => setConfirmClose(true)}>
-            Finalizar proyecto
-          </button>
-        )}
       </div>
+      <nav className="project-task-nav" aria-label="Acciones del proyecto">
+        <a className="filter" href="#perfiles-buscados">
+          Ver perfiles
+        </a>
+        <Link className="filter" to={`/proyectos/${id}/avances`}>
+          Ver avances
+        </Link>
+        {owner && (
+          <>
+            <a className="filter" href="#solicitudes">
+              Revisar postulaciones
+            </a>
+            <a className="filter" href="#administrar-perfiles">
+              Administrar perfiles
+            </a>
+          </>
+        )}
+      </nav>
+      <p className="muted-copy project-guide">
+        {owner
+          ? "Revisá las solicitudes recibidas o administrá los perfiles que necesita tu equipo. Aceptar una postulación incorpora a esa persona al proyecto."
+          : "Elegí un perfil que coincida con tus habilidades y postulate. La organización revisará tu solicitud antes de incorporarte al equipo."}
+      </p>
       <div className="content-grid">
         <div>
-          <section className="content-section">
-            <h2>Un lugar para cada talento</h2>
+          <section
+            className="content-section"
+            id="perfiles-buscados"
+            tabIndex={-1}
+            aria-labelledby="profiles-title"
+          >
+            <h2 id="profiles-title">Perfiles buscados</h2>
             {!profiles.length && (
               <p>Este proyecto todavía no tiene perfiles asociados.</p>
             )}
@@ -197,14 +226,6 @@ export function ProjectDetailPage() {
                           Buscar colaboradoras compatibles ↗
                         </Link>
                       </div>
-                      <ApplicationsManager
-                        key={`${profile._id}:${session.token}`}
-                        projectId={id}
-                        profileId={profile._id}
-                        profileName={profile.descripcion}
-                        projectFinished={project.finalizado}
-                        onChanged={resource.reload}
-                      />
                     </>
                   )}
                 </article>
@@ -212,19 +233,67 @@ export function ProjectDetailPage() {
             })}
           </section>
           {owner && (
-            <section className="content-section">
-              <h2>Administrar perfiles buscados</h2>
+            <section
+              className="content-section"
+              id="solicitudes"
+              tabIndex={-1}
+              aria-labelledby="applications-title"
+            >
+              <h2 id="applications-title">Postulaciones recibidas</h2>
+              <p className="muted-copy">
+                Las solicitudes se agrupan por el perfil buscado. Revisá sus
+                habilidades y elegí aceptar o rechazar.
+              </p>
+              {!profiles.length && (
+                <p>Agregá un perfil buscado para recibir postulaciones.</p>
+              )}
+              {profiles.map((profile) => (
+                <ApplicationsManager
+                  key={`${profile._id}:${session.token}`}
+                  projectId={id}
+                  profileId={profile._id}
+                  profileName={profile.descripcion}
+                  projectFinished={project.finalizado}
+                  onChanged={resource.reload}
+                />
+              ))}
+            </section>
+          )}
+          {owner && (
+            <section
+              className="content-section"
+              id="administrar-perfiles"
+              tabIndex={-1}
+              aria-labelledby="manage-profiles-title"
+            >
+              <h2 id="manage-profiles-title">Administrar perfiles buscados</h2>
               <ProfileManagement
                 projectId={id}
                 profiles={profiles}
                 skills={skills}
                 onChanged={resource.reload}
               />
+              {!project.finalizado && (
+                <div className="project-close-action">
+                  <p className="muted-copy">
+                    Cuando el trabajo esté terminado, podés finalizar el
+                    proyecto. Dejará de aceptar nuevas postulaciones.
+                  </p>
+                  <button
+                    className="filter"
+                    type="button"
+                    onClick={() => setConfirmClose(true)}
+                  >
+                    Finalizar proyecto
+                  </button>
+                </div>
+              )}
             </section>
           )}
         </div>
         <aside>
           <ProjectProgress
+            preview
             project={project}
             logs={logs}
             owner={owner}

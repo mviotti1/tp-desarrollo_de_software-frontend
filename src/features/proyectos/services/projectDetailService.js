@@ -1,24 +1,61 @@
 import { httpClient } from "../../../shared/api/httpClient.js";
+import { getOrganizations } from "../../colectivos/services/collectiveService.js";
 
 export async function getProfileCatalog(signal) {
   return (await httpClient.get("/perfiles", { signal })).data.data;
 }
 
-export async function getProjectDetail(id, signal) {
+export async function getProjectById(id, signal) {
   const { data: catalog } = await httpClient.get("/proyectos", { signal });
   const project = catalog.data.find((item) => item._id === id);
   if (!project)
     throw new Error("Este proyecto no existe o ya no está disponible.");
-  const responses = await Promise.all(
-    [
-      `/proyectos/${id}/perfiles`,
-      `/proyectos/${id}/colaboraciones`,
-      `/proyectos/${id}/logros`,
-      "/habilidades",
-    ].map((path) => httpClient.get(path, { signal })),
+  return project;
+}
+
+function findOrganization(project, organizations) {
+  return organizations.find(
+    (item) =>
+      String(item._id) ===
+      String(project.id_colectivo?._id || project.id_colectivo),
   );
+}
+
+async function getOrganization(project, signal) {
+  try {
+    return findOrganization(project, await getOrganizations(signal)) || null;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    // El nombre complementa el detalle; un fallo de este catálogo no oculta el proyecto.
+    return null;
+  }
+}
+
+export async function getProjectHistory(id, signal) {
+  const project = await getProjectById(id, signal);
+  const [logs, organization] = await Promise.all([
+    httpClient.get(`/proyectos/${id}/logros`, { signal }),
+    getOrganization(project, signal),
+  ]);
+  return { project, logs: logs.data.data, organization };
+}
+
+export async function getProjectDetail(id, signal) {
+  const project = await getProjectById(id, signal);
+  const [responses, organization] = await Promise.all([
+    Promise.all(
+      [
+        `/proyectos/${id}/perfiles`,
+        `/proyectos/${id}/colaboraciones`,
+        `/proyectos/${id}/logros`,
+        "/habilidades",
+      ].map((path) => httpClient.get(path, { signal })),
+    ),
+    getOrganization(project, signal),
+  ]);
   return {
     project,
+    organization,
     profiles: responses[0].data.data,
     collaborations: responses[1].data.data,
     logs: responses[2].data.data,

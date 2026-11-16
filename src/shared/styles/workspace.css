@@ -364,3 +364,34 @@
   margin: 0;
   flex-shrink: 0;
 }
+.project-task-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 22px 0 14px;
+}
+.project-task-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  background: #fffdf7;
+  border-radius: 12px 15px 5px 12px;
+}
+.project-guide {
+  margin-bottom: 28px;
+  max-width: 850px;
+}
+.project-organization {
+  margin-top: 14px;
+  font-size: 14px;
+  color: #526849;
+}
+.project-close-action {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid #d9dfcf;
+}
+.project-history-page > h1 {
+  max-width: 950px;
+  overflow-wrap: anywhere;
+}
