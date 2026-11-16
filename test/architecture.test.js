@@ -5,6 +5,14 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../src/", import.meta.url));
+const isService = (name) =>
+  name.includes("/services/") || /\/[^/]+Service\.js$/.test(name);
+const isAdapter = (name) =>
+  name.includes("/adapters/") || name === "features/perfiles/profileEditor.js";
+const isPresentation = (name) =>
+  /\/(components|pages|hooks)\//.test(name) ||
+  /\.jsx$/.test(name) ||
+  /\/use[^/]+\.js$/.test(name);
 async function sourceFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
   const lists = await Promise.all(
@@ -45,21 +53,23 @@ test("capas: shared independiente, HTTP encapsulado y servicios/adaptadores sin 
         "shared depende de aplicación/feature",
       );
       check(
-        !name.includes("/services/") &&
+        !isService(name) &&
           !name.startsWith("shared/api/") &&
           (target === "axios" || target === "shared/api/httpClient.js"),
         "transporte fuera de services/api",
       );
       check(
-        name.includes("/services/") &&
+        isService(name) &&
           (/^(react|react-router-dom)$/.test(target) ||
-            /\/(components|pages|hooks)\//.test(target)),
+            isPresentation(target)),
         "servicio depende de UI",
       );
       check(
-        name.includes("/adapters/") &&
+        isAdapter(name) &&
           (/^(react|axios|react-router-dom)$/.test(target) ||
-            /\/(services|components|pages|hooks|api)\//.test(target)),
+            isService(target) ||
+            isPresentation(target) ||
+            target.startsWith("shared/api/")),
         "adapter depende de efectos/UI",
       );
     }

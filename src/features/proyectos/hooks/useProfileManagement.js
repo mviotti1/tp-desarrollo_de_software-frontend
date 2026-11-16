@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAction } from "../../../shared/hooks/useAction.js";
 import { useResource } from "../../../shared/hooks/useResource.js";
-import { profileToEditor } from "../../perfiles/adapters/profileEditor.js";
+import { profileToEditor } from "../../perfiles/profileEditor.js";
 import {
   associateProfile,
   deleteProfile,

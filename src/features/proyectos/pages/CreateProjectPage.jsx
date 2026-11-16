@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { FormField } from "../../../shared/components/FormField.jsx";
 import { SelectInput } from "../../../shared/components/SelectInput.jsx";
-import { ProfileForm } from "../../perfiles/components/ProfileForm.jsx";
+import { ProfileForm } from "../../perfiles/ProfileForm.jsx";
 import { useCreateProject } from "../hooks/useCreateProject.js";
 import "../styles/create-project.css";
 

@@ -8,7 +8,7 @@ import {
 import {
   adaptCollaborations,
   removeCollaboration,
-} from "../src/features/colaboraciones/services/collaborationService.js";
+} from "../src/features/colaboraciones/collaborationService.js";
 
 const originalAdapter = httpClient.defaults.adapter;
 afterEach(() => {

@@ -1,5 +1,5 @@
 import { httpClient } from "../../../shared/api/httpClient.js";
-import { getOrganizations } from "../../colectivos/services/collectiveService.js";
+import { getOrganizations } from "../../colectivos/collectiveService.js";
 
 export async function getProfileCatalog(signal) {
   return (await httpClient.get("/perfiles", { signal })).data.data;

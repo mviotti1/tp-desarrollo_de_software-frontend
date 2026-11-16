@@ -1,5 +1,5 @@
 import { httpClient } from "../../../shared/api/httpClient.js";
-import { getOrganizations } from "../../colectivos/services/collectiveService.js";
+import { getOrganizations } from "../../colectivos/collectiveService.js";
 import { adaptProjects } from "../adapters/projectAdapter.js";
 
 function readCollection({ data }) {

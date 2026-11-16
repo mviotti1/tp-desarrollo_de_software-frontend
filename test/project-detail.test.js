@@ -18,7 +18,7 @@ import {
   deleteProfile,
 } from "../src/features/proyectos/services/projectDetailService.js";
 import { sortProjectLogs } from "../src/features/proyectos/adapters/projectLogs.js";
-import { profileToEditor } from "../src/features/perfiles/adapters/profileEditor.js";
+import { profileToEditor } from "../src/features/perfiles/profileEditor.js";
 const originalAdapter = httpClient.defaults.adapter;
 function auth() {
   const claims = {
