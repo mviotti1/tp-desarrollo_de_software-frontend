@@ -9,7 +9,7 @@ import {
 } from "../../../shared/components/FormField.jsx";
 import { useRegistration } from "../hooks/useRegistration.js";
 import { useAuth } from "../hooks/useAuth.js";
-import { SkillSelector } from "../../habilidades/components/SkillSelector.jsx";
+import { SkillSelector } from "../../habilidades/SkillSelector.jsx";
 
 export function RegisterPage({ role }) {
   const { session } = useAuth();

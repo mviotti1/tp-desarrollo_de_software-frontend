@@ -9,11 +9,11 @@ import {
   getCorrespondents,
   getMessages,
   sendMessage,
-} from "../src/features/mensajes/services/messageService.js";
+} from "../src/features/mensajes/messageService.js";
 import {
   getNotifications,
   markRead,
-} from "../src/features/notificaciones/services/notificationService.js";
+} from "../src/features/notificaciones/notificationService.js";
 
 const originalAdapter = httpClient.defaults.adapter;
 function signIn(role = "colectivo") {

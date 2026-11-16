@@ -1,6 +1,6 @@
 import { SelectInput } from "../../../shared/components/SelectInput.jsx";
 import { useState } from "react";
-import { ProfileForm } from "../../perfiles/components/ProfileForm.jsx";
+import { ProfileForm } from "../../perfiles/ProfileForm.jsx";
 import { ConfirmDialog } from "../../../shared/components/ConfirmDialog.jsx";
 import { useProfileManagement } from "../hooks/useProfileManagement.js";
 

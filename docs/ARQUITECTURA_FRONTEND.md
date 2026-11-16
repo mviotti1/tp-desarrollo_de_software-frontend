@@ -27,6 +27,20 @@ simple. La coordinación de varios pasos debe tener un hook del caso de uso.
 En `useResource`, declarar todas las dependencias capturadas por el loader que
 puedan cambiar la consulta. El estado visual local permanece cerca de su UI.
 
+## Carpetas según tamaño de la feature
+
+`auth`, `postulaciones` y `proyectos` conservan subcarpetas por responsabilidad
+porque agrupan varios archivos de cada tipo. Las otras nueve features dejan sus
+archivos directamente dentro de la feature: `colaboraciones`, `colaboradoras`,
+`colectivos`, `habilidades`, `home`, `mensajes`, `notificaciones`, `panel` y
+`perfiles`.
+
+Por ejemplo, `mensajes/` contiene `MessagesPage.jsx`, `useMessages.js`,
+`messageService.js` y `messages.css`. Se mantienen separados presentación,
+coordinación, HTTP y estilo. Quitar subcarpetas no fusiona responsabilidades ni
+habilita HTTP desde páginas/hooks. La verificación de capas reconoce también los
+services por su nombre `*Service.js` y el adapter plano `perfiles/profileEditor.js`.
+
 ## Correcciones de la auditoría
 
 - `sessionStore` reside en shared/session. El cliente HTTP no depende de auth.

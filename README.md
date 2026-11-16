@@ -48,6 +48,11 @@ src/
     styles/             # Base y estructura responsive
 ```
 
+`auth`, `postulaciones` y `proyectos` conservan subcarpetas por responsabilidad.
+Las otras nueve features agrupan directamente sus archivos, sin fusionarlos.
+Por ejemplo, `mensajes/` contiene `MessagesPage.jsx`, `useMessages.js`,
+`messageService.js` y `messages.css`.
+
 ## Alcance y revisión
 
 - [Interfaz, accesibilidad, flujos y paginación](docs/UI_Y_FLUJOS.md).

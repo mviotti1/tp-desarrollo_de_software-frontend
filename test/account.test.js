@@ -6,7 +6,7 @@ import {
   clearSession,
 } from "../src/shared/session/sessionStore.js";
 import { getMyProfile } from "../src/features/auth/services/myProfileService.js";
-import { getOrganizations } from "../src/features/colectivos/services/collectiveService.js";
+import { getOrganizations } from "../src/features/colectivos/collectiveService.js";
 
 const originalAdapter = httpClient.defaults.adapter;
 afterEach(() => {

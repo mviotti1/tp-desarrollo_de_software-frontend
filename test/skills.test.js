@@ -2,7 +2,7 @@ import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { AxiosError } from "axios";
 import { httpClient } from "../src/shared/api/httpClient.js";
-import { createSkill } from "../src/features/habilidades/services/skillService.js";
+import { createSkill } from "../src/features/habilidades/skillService.js";
 const originalAdapter = httpClient.defaults.adapter;
 afterEach(() => {
   httpClient.defaults.adapter = originalAdapter;
