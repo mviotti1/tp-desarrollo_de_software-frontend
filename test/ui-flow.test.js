@@ -832,3 +832,63 @@ test("selector compartido valida el campo obligatorio y conserva su valor en For
   );
   assert.equal(submitted, "ONG");
 });
+
+test("organización encuentra postulaciones, administración y página de avances desde el detalle", async () => {
+  const user = setup("colectivo", "/proyectos/p1");
+  const actions = await ui.screen.findByRole("navigation", {
+    name: "Acciones del proyecto",
+  });
+  assert.equal(
+    ui
+      .within(actions)
+      .getByRole("link", { name: "Revisar postulaciones" })
+      .getAttribute("href"),
+    "#solicitudes",
+  );
+  assert.equal(
+    ui
+      .within(actions)
+      .getByRole("link", { name: "Administrar perfiles" })
+      .getAttribute("href"),
+    "#administrar-perfiles",
+  );
+  assert.ok(ui.screen.getByRole("region", { name: "Postulaciones recibidas" }));
+  assert.ok(ui.screen.getByText("Organización comunidad", { exact: true }));
+  await user.click(
+    ui.within(actions).getByRole("link", { name: "Ver avances" }),
+  );
+  await ui.screen.findByRole("heading", {
+    name: "Avances de Proyecto comunidad",
+    level: 1,
+  });
+  assert.ok(ui.screen.getByRole("button", { name: "Registrar avance" }));
+  await user.click(
+    ui.screen.getByRole("link", { name: "← Volver al proyecto" }),
+  );
+  await ui.screen.findByRole("heading", {
+    name: "Proyecto comunidad",
+    level: 1,
+  });
+});
+
+test("colaboradora puede consultar avances sin recibir controles de administración", async () => {
+  const user = setup("colaboradora", "/proyectos/p1");
+  const actions = await ui.screen.findByRole("navigation", {
+    name: "Acciones del proyecto",
+  });
+  assert.equal(
+    ui.within(actions).queryByRole("link", { name: "Revisar postulaciones" }),
+    null,
+  );
+  await user.click(
+    ui.within(actions).getByRole("link", { name: "Ver avances" }),
+  );
+  await ui.screen.findByRole("heading", {
+    name: "Avances de Proyecto comunidad",
+    level: 1,
+  });
+  assert.equal(
+    ui.screen.queryByRole("button", { name: "Registrar avance" }),
+    null,
+  );
+});

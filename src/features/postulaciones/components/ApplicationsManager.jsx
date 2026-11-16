@@ -54,7 +54,7 @@ export function ApplicationsManager({
       className="applications-manager"
       aria-label={`Postulaciones de ${profileName || "este perfil"}`}
     >
-      <h3>Postulaciones recibidas</h3>
+      <h3>{profileName || "Postulaciones recibidas"}</h3>
       {projectFinished && (
         <p className="application-help">
           El proyecto está finalizado. Podés revisar sus postulaciones, pero ya

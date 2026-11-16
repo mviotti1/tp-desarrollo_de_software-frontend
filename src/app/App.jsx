@@ -8,6 +8,7 @@ import { ProtectedRoute } from "../features/auth/components/ProtectedRoute.jsx";
 import { MySpacePage } from "../features/panel/pages/MySpacePage.jsx";
 import { CreateProjectPage } from "../features/proyectos/pages/CreateProjectPage.jsx";
 import { ProjectDetailPage } from "../features/proyectos/pages/ProjectDetailPage.jsx";
+import { ProjectHistoryPage } from "../features/proyectos/pages/ProjectHistoryPage.jsx";
 import { ProjectsPage } from "../features/proyectos/pages/ProjectsPage.jsx";
 import { CollaboratorsPage } from "../features/colaboradoras/pages/CollaboratorsPage.jsx";
 import { CollaboratorDetailPage } from "../features/colaboradoras/pages/CollaboratorDetailPage.jsx";
@@ -17,10 +18,11 @@ import { NotificationsPage } from "../features/notificaciones/pages/Notification
 import { useAuth } from "../features/auth/hooks/useAuth.js";
 import { MyProfilePage } from "../features/auth/pages/MyProfilePage.jsx";
 
-function ProjectDetailRoute() {
+function ProjectDetailRoute({ history = false }) {
   const { id } = useParams();
   const { session } = useAuth();
-  return <ProjectDetailPage key={`${id}:${session?.token || "public"}`} />;
+  const Page = history ? ProjectHistoryPage : ProjectDetailPage;
+  return <Page key={`${id}:${session?.token || "public"}`} />;
 }
 
 export function App() {
@@ -30,6 +32,10 @@ export function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/proyectos" element={<ProjectsPage />} />
         <Route path="/proyectos/:id" element={<ProjectDetailRoute />} />
+        <Route
+          path="/proyectos/:id/avances"
+          element={<ProjectDetailRoute history />}
+        />
         <Route path="/ingresar" element={<LoginPage />} />
         <Route path="/registro" element={<RegisterChoicePage />} />
         <Route

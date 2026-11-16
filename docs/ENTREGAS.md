@@ -24,3 +24,14 @@ Búsqueda, contacto y mensajes. Verificación: 32 pruebas y compilación correct
 ## feature/cuenta
 
 Cuenta, avisos y cierre de integración. Verificación: 53 pruebas y compilación correcta.
+
+## mejora/recorridos
+
+Accesos visibles a perfiles, revisión de postulaciones y administración desde el
+detalle. Nombre de la organización y página independiente de avances con retorno
+al proyecto; reutiliza los endpoints y componentes existentes. El cierre del
+proyecto queda en administración con su confirmación.
+
+Verificación: 57 pruebas aprobadas, compilación y revisión en navegador real del
+login de organización, accesos por tarea, historial público y vista móvil. Las
+pruebas no modifican la base. Ver CONSIGNA_Y_PLAN_FRONTEND.md para los límites.
