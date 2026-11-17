@@ -41,14 +41,14 @@ export function ProfileForm({
     const horas = Number(data.get("horas"));
     const cantidad = data.get("cantidadColaboradoras");
     const closingDate = data.get("fechaFinPostulaciones");
-    if (initialValue?.cantidadColaboradoras != null && !cantidad) {
+    if (initialValue?._id && initialValue.cantidadColaboradoras != null && !cantidad) {
       setError(
         "Este perfil ya tiene un cupo. Podés cambiar la cantidad, pero por ahora no quitar el límite.",
       );
       return;
     }
     if (
-      initialValue?.fechaFinPostulaciones &&
+      initialValue?._id && initialValue.fechaFinPostulaciones &&
       !data.get("fechaFinPostulaciones")
     ) {
       setError(

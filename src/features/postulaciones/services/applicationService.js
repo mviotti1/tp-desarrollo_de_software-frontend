@@ -29,6 +29,10 @@ export async function getApplicant(session, signal) {
     throw new Error("No encontramos el perfil asociado a tu cuenta.");
   return {
     collaborator,
+    people: people.data.data.map(({ _id, nombreFantasia }) => ({
+      _id,
+      nombreFantasia,
+    })),
     skills: buildApplicantSkills(collaborator, skills.data.data),
     collaborations: collaborations.data.data,
   };

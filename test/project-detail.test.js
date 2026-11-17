@@ -102,7 +102,7 @@ test("perfil parcialmente guardado conserva ID para recuperar asociación", asyn
   await assert.rejects(
     saveProfile("p1", null, { descripcion: "Frontend" }),
     (error) =>
-      error.createdProfile._id === "f1" && /sin duplicarlo/.test(error.message),
+      error.createdProfile._id === "f1" && /sin crear otro perfil/.test(error.message),
   );
 });
 test("gestión envía rutas y cuerpos de cierre, perfiles y logros con token", async () => {

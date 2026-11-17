@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useAction } from "../../../shared/hooks/useAction.js";
-import { useResource } from "../../../shared/hooks/useResource.js";
 import { profileToEditor } from "../../perfiles/profileEditor.js";
+import { profileTemplate } from "../../perfiles/profileTemplate.js";
 import {
   associateProfile,
   deleteProfile,
   detachProfile,
-  getProfileCatalog,
   saveProfile,
 } from "../services/projectDetailService.js";
 
@@ -15,14 +14,25 @@ export function useProfileManagement({
   profiles,
   skills,
   onChanged,
+  sharedProfileIds = [],
 }) {
   const [editing, setEditing] = useState(null);
   const action = useAction();
-  const catalog = useResource(getProfileCatalog, [profiles]);
   let initialValue;
   let editingError = "";
+  if (editing?.source) {
+    try {
+      initialValue = profileTemplate(editing.source, skills);
+    } catch (error) {
+      editingError = error.message;
+    }
+  }
   if (editing?._id) {
     try {
+      if (sharedProfileIds.includes(String(editing._id)))
+        throw new Error(
+          "Este perfil antiguo está compartido con otros proyectos. Su edición necesita separar esos registros en el backend para no alterar los otros proyectos.",
+        );
       initialValue = profileToEditor(editing, skills);
     } catch (error) {
       editingError = error.message;
@@ -33,6 +43,7 @@ export function useProfileManagement({
     if (
       await action.run(async () => {
         // Validar también en el límite de escritura, no solo al mostrar el formulario.
+        if (editingError) throw new Error(editingError);
         if (editing?._id) profileToEditor(editing, skills);
         try {
           await saveProfile(projectId, editing?._id, payload);
@@ -50,6 +61,11 @@ export function useProfileManagement({
     }
   }
   async function confirm(confirmation) {
+    if (
+      confirmation.type === "delete" &&
+      sharedProfileIds.includes(String(confirmation.profile._id))
+    )
+      return false;
     const success = await action.run(() =>
       confirmation.type === "delete"
         ? deleteProfile(confirmation.profile._id)
@@ -71,7 +87,6 @@ export function useProfileManagement({
     initialValue,
     editingError,
     action,
-    catalog,
     submit,
     confirm,
     associate,

@@ -8,7 +8,8 @@ const root = fileURLToPath(new URL("../src/", import.meta.url));
 const isService = (name) =>
   name.includes("/services/") || /\/[^/]+Service\.js$/.test(name);
 const isAdapter = (name) =>
-  name.includes("/adapters/") || name === "features/perfiles/profileEditor.js";
+  name.includes("/adapters/") ||
+  /^features\/perfiles\/profile(Editor|Template)\.js$/.test(name);
 const isPresentation = (name) =>
   /\/(components|pages|hooks)\//.test(name) ||
   /\.jsx$/.test(name) ||
@@ -60,8 +61,7 @@ test("capas: shared independiente, HTTP encapsulado y servicios/adaptadores sin 
       );
       check(
         isService(name) &&
-          (/^(react|react-router-dom)$/.test(target) ||
-            isPresentation(target)),
+          (/^(react|react-router-dom)$/.test(target) || isPresentation(target)),
         "servicio depende de UI",
       );
       check(

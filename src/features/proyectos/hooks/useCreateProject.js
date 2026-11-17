@@ -6,6 +6,7 @@ import {
 } from "../services/createProjectService.js";
 import { apiError } from "../../../shared/api/apiError.js";
 import { getProfileCatalog } from "../services/projectDetailService.js";
+import { profileTemplate } from "../../perfiles/profileTemplate.js";
 
 export function useCreateProject() {
   const [skills, setSkills] = useState([]);
@@ -76,16 +77,16 @@ export function useCreateProject() {
       if (!controller.signal.aborted) setProfilePending(false);
     }
   }
-  function addExistingProfile(id) {
+  async function addExistingProfile(id) {
     if (profileBusy.current || projectBusy.current) return false;
     const profile = existingProfiles.find((item) => item._id === id);
-    if (!profile || savedProfiles.some((item) => item._id === id)) return false;
-    setSavedProfiles((current) =>
-      current.some((item) => item._id === id)
-        ? current
-        : [...current, { ...profile, origin: "existing" }],
-    );
-    return true;
+    if (!profile) return false;
+    try {
+      return await addProfile(profileTemplate(profile, skills));
+    } catch (err) {
+      setError(apiError(err));
+      return false;
+    }
   }
   function removeSelectedProfile(id) {
     if (!profileBusy.current && !projectBusy.current)

@@ -5,12 +5,30 @@ export async function getProfileCatalog(signal) {
   return (await httpClient.get("/perfiles", { signal })).data.data;
 }
 
-export async function getProjectById(id, signal) {
+async function getProjectContext(id, signal) {
   const { data: catalog } = await httpClient.get("/proyectos", { signal });
   const project = catalog.data.find((item) => item._id === id);
   if (!project)
     throw new Error("Este proyecto no existe o ya no está disponible.");
-  return project;
+  const usage = new Map();
+  for (const item of catalog.data) {
+    for (const value of new Set(
+      (item.perfilesRequeridos || []).map((value) =>
+        String(value?._id || value),
+      ),
+    ))
+      usage.set(value, (usage.get(value) || 0) + 1);
+  }
+  return {
+    project,
+    sharedProfileIds: [...usage]
+      .filter(([, count]) => count > 1)
+      .map(([profileId]) => profileId),
+  };
+}
+
+export async function getProjectById(id, signal) {
+  return (await getProjectContext(id, signal)).project;
 }
 
 function findOrganization(project, organizations) {
@@ -41,7 +59,7 @@ export async function getProjectHistory(id, signal) {
 }
 
 export async function getProjectDetail(id, signal) {
-  const project = await getProjectById(id, signal);
+  const { project, sharedProfileIds } = await getProjectContext(id, signal);
   const [responses, organization] = await Promise.all([
     Promise.all(
       [
@@ -55,6 +73,7 @@ export async function getProjectDetail(id, signal) {
   ]);
   return {
     project,
+    sharedProfileIds,
     organization,
     profiles: responses[0].data.data,
     collaborations: responses[1].data.data,
@@ -88,7 +107,7 @@ export async function saveProfile(projectId, profileId, payload) {
     );
   } catch {
     const error = new Error(
-      "El perfil se guardó en el catálogo, pero no pudimos asociarlo. Podés volver a guardar para reintentar la asociación sin duplicarlo, o cancelar y recuperarlo desde «Asociar perfil existente».",
+      "El perfil se creó, pero no pudo agregarse al proyecto. Tus datos se conservan: tocá «Guardar perfil» para reintentar la asociación sin crear otro perfil.",
     );
     error.createdProfile = profile;
     throw error;

@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from "../../../shared/components/LoadingSkeleton.jsx";
 import { Link, useLocation } from "react-router-dom";
 import { useId } from "react";
 import { useAuth } from "../../auth/hooks/useAuth.js";
@@ -56,7 +57,9 @@ export function ApplyToProfile({
     );
   return (
     <div className="application-box">
-      {applicant.loading && <p role="status">Consultando tus habilidades…</p>}
+      {applicant.loading && (
+        <LoadingSkeleton label="Consultando tus habilidades…" variant="list" />
+      )}
       {applicant.error && (
         <div role="alert" className="form-error">
           <p>{applicant.error}</p>
@@ -115,6 +118,7 @@ export function ApplyToProfile({
               onClick={submit}
               disabled={pending || !matches || applicant.skills.length === 0}
               aria-busy={pending}
+              aria-label={`Postularme como ${profile.descripcion}`}
               aria-describedby={!matches ? eligibilityId : undefined}
             >
               {pending ? "Enviando…" : "Postularme a este perfil"}

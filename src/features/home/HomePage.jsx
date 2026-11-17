@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from "../../shared/components/LoadingSkeleton.jsx";
 import { ArrowDown, ArrowUpRight, CodeXml, Heart, Search } from "lucide-react";
 import { ProjectCard } from "../proyectos/components/ProjectCard.jsx";
 import { useProjects } from "../proyectos/hooks/useProjects.js";
@@ -37,7 +38,6 @@ export function HomePage() {
           </div>
           <div className="hero-note">
             <span className="mini-avatars" aria-hidden="true">
-              <span>✳</span>
               <span>☺</span>
               <span>♥</span>
             </span>
@@ -53,7 +53,6 @@ export function HomePage() {
           role="img"
           aria-label="Ilustración de una ventana de código conectada con un corazón y una flor, como símbolo de colaboración"
         >
-          <span className="art-spark spark-one">✳</span>
           <span className="art-label">pequeños aportes, grandes cosas</span>
           <div className="code-window">
             <div className="window-bar">
@@ -94,9 +93,9 @@ export function HomePage() {
       <div className="purpose-strip">
         <div className="wrap">
           <span>EL TALENTO SE MULTIPLICA CUANDO SE COMPARTE</span>
-          <span aria-hidden="true">✳</span>
+
           <span>CÓDIGO ABIERTO. IMPACTO REAL.</span>
-          <span aria-hidden="true">✳</span>
+
           <span>HAGAMOS QUE PASE</span>
         </div>
       </div>
@@ -132,9 +131,7 @@ export function HomePage() {
         </p>
         <div aria-live="polite">
           {loading && (
-            <p className="empty-state" role="status">
-              Cargando proyectos…
-            </p>
+            <LoadingSkeleton label="Cargando proyectos…" variant="cards" />
           )}
           {error && (
             <div className="empty-state" role="alert">
@@ -223,9 +220,7 @@ export function HomePage() {
             Una misma idea: usar la tecnología para ayudar.
           </p>
         </div>
-        <span className="join-flower" aria-hidden="true">
-          ✳
-        </span>
+
         <Link
           className="button button-small"
           to={session ? "/mi-espacio" : "/registro"}

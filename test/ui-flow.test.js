@@ -13,7 +13,14 @@ let server,
   sessionStore,
   client,
   SelectInput;
-let projects, profiles, applications, collaborations, calls, skillCatalog;
+let projects,
+  profiles,
+  applications,
+  collaborations,
+  calls,
+  skillCatalog,
+  messages,
+  notices;
 const runtimeErrors = [];
 const skill = {
   _id: "s1",
@@ -114,6 +121,50 @@ after(async () => {
   await server?.close();
   window?.close();
 });
+
+test("menú lateral permite navegar por rol y cerrar sesión", async () => {
+  for (const role of ["colaboradora", "colectivo"]) {
+    setup(role, "/mi-espacio");
+    const user = userEvent.setup({ document });
+    const trigger = ui.screen.getByRole("button", {
+      name: "Abrir menú de mi cuenta",
+    });
+    await user.click(trigger);
+    const drawer = ui.screen.getByRole("dialog", { name: "Mi cuenta" });
+    assert.equal(trigger.getAttribute("aria-expanded"), "true");
+    assert.equal(
+      Boolean(
+        ui
+          .within(drawer)
+          .queryByRole("link", { name: "Crear proyecto", exact: true }),
+      ),
+      role === "colectivo",
+    );
+    await user.click(
+      ui.within(drawer).getByRole("link", {
+        name: role === "colectivo" ? "Mensajes" : "Avisos",
+        exact: true,
+      }),
+    );
+    await ui.screen.findByRole("heading", {
+      name: role === "colectivo" ? "Mensajes" : "Avisos",
+      level: 1,
+    });
+    assert.equal(ui.screen.queryByRole("dialog", { name: "Mi cuenta" }), null);
+    await user.click(trigger);
+    await user.click(
+      ui
+        .within(ui.screen.getByRole("dialog", { name: "Mi cuenta" }))
+        .getByRole("button", { name: "Cerrar sesión", exact: true }),
+    );
+    await ui.screen.findByRole("heading", {
+      name: "Qué bueno verte por acá.",
+      level: 1,
+    });
+    assert.equal(sessionStore.getSession(), null);
+    ui.cleanup();
+  }
+});
 afterEach(() => {
   ui.cleanup();
   sessionStore.clearSession();
@@ -126,6 +177,8 @@ afterEach(() => {
 
 function setup(rol, path) {
   calls = [];
+  messages = [];
+  notices = [];
   skillCatalog = [skill];
   applications = [];
   collaborations = [];
@@ -237,7 +290,14 @@ function setup(rol, path) {
           .find((project) => project._id === config.url.split("/")[2])
           ?.perfilesRequeridos.includes(profile._id),
       );
-    else if (config.url.endsWith("/postulaciones")) data = applications;
+    else if (config.url.endsWith("/postulaciones"))
+      data = applications.filter(
+        (item) =>
+          item.id_proyecto === config.url.split("/")[2] &&
+          item.id_perfil === config.url.split("/")[4],
+      );
+    else if (config.url === "/mensajes") data = messages;
+    else if (config.url === "/notificaciones") data = notices;
     else if (
       config.url.endsWith("/colaboraciones") ||
       config.url.endsWith("/logros") ||
@@ -276,12 +336,12 @@ test(
   { timeout: 30000 },
   async () => {
     const user = setup("colaboradora", "/proyectos/p1");
-    await ui.screen.findByRole("button", { name: "Postularme a este perfil" });
+    await ui.screen.findByRole("button", { name: /^Postularme como / });
     await user.click(
       ui.screen.getByRole("checkbox", { name: /participación sea anónima/ }),
     );
     await user.click(
-      ui.screen.getByRole("button", { name: "Postularme a este perfil" }),
+      ui.screen.getByRole("button", { name: /^Postularme como / }),
     );
     await ui.screen.findByText(/Tu postulación quedó pendiente de revisión/);
     const posted = calls.find(
@@ -356,9 +416,9 @@ test(
       anonima: true,
       estado: "pendiente",
     });
-    await ui.screen.findByRole("button", { name: "Aceptar", exact: true });
+    await ui.screen.findByRole("button", { name: /^Aceptar postulación / });
     await user.click(
-      ui.screen.getByRole("button", { name: "Aceptar", exact: true }),
+      ui.screen.getByRole("button", { name: /^Aceptar postulación / }),
     );
     await user.click(
       ui.screen.getByRole("button", {
@@ -376,9 +436,12 @@ test(
       ).body,
       { estado: "aceptada" },
     );
-    await user.click(ui.screen.getByText("1 participación registrada"));
-    await ui.screen.findByText("Participación anónima");
-    assert.equal(ui.screen.queryByText("· Ver perfil"), null);
+    await ui.screen.findByText(
+      "Postulación aceptada. La colaboración ya está creada.",
+    );
+    const team = ui.screen.getByRole("region", { name: "Equipo del proyecto" });
+    await ui.within(team).findByText("Participación pública anónima");
+    assert.ok(ui.within(team).getByRole("button", { name: /Desvincular/ }));
   },
 );
 
@@ -416,8 +479,10 @@ test(
 test("editar con habilidades no resolubles bloquea el guardado sin enviar PATCH", async () => {
   const user = setup("colectivo", "/proyectos/p1");
   profiles[0].habilidadesOpcionales = ["habilidad-ausente"];
-  await ui.screen.findByRole("button", { name: "Editar búsqueda" });
-  await user.click(ui.screen.getByRole("button", { name: "Editar búsqueda" }));
+  await ui.screen.findByRole("button", { name: "Editar búsqueda de Frontend" });
+  await user.click(
+    ui.screen.getByRole("button", { name: "Editar búsqueda de Frontend" }),
+  );
   await ui.screen.findByText(
     /No pudimos resolver todas las habilidades de este perfil/,
   );
@@ -430,7 +495,9 @@ test("editar con habilidades no resolubles bloquea el guardado sin enviar PATCH"
     false,
   );
   await user.click(ui.screen.getByRole("button", { name: "Cancelar edición" }));
-  assert.ok(ui.screen.getByRole("button", { name: "Editar búsqueda" }));
+  assert.ok(
+    ui.screen.getByRole("button", { name: "Editar búsqueda de Frontend" }),
+  );
 });
 
 test("varios perfiles comparten una sola carga de la colaboradora", async () => {
@@ -442,8 +509,7 @@ test("varios perfiles comparten una sola carga de la colaboradora", async () => 
   projects[0].perfilesRequeridos.push("f2", "f3");
   await ui.waitFor(() =>
     assert.equal(
-      ui.screen.getAllByRole("button", { name: "Postularme a este perfil" })
-        .length,
+      ui.screen.getAllByRole("button", { name: /^Postularme como / }).length,
       3,
     ),
   );
@@ -484,9 +550,8 @@ test("navegación de organización permite recorrer todas sus pantallas", async 
     ["Nuestra organización", "Nuestra organización"],
     ["Crear proyecto", "Una idea que necesita equipo."],
     ["Buscar colaboradoras", "Talento para hacer equipo."],
-    ["Mis colaboraciones", "El equipo de tus proyectos"],
-    ["Mensajes", "Las buenas ideas empiezan conversando."],
-    ["Avisos", "Lo que pasa en tu comunidad."],
+    ["Mensajes", "Mensajes"],
+    ["Avisos", "Avisos"],
     ["Mi espacio", "Hola, cuenta-prueba."],
   ];
   for (const [label, title] of routes) {
@@ -528,8 +593,7 @@ test("colaboradora accede al directorio y sus pantallas sin controles exclusivos
     ["Mi perfil", "Mi perfil"],
     ["Buscar colaboradoras", "Talento para hacer equipo."],
     ["Mis colaboraciones", "Tus colaboraciones"],
-    ["Mensajes", "Las buenas ideas empiezan conversando."],
-    ["Avisos", "Lo que pasa en tu comunidad."],
+    ["Avisos", "Avisos"],
   ]) {
     await user.click(
       ui
@@ -596,7 +660,7 @@ test("una colaboradora que ya participa recibe acceso a su colaboración sin nue
   });
   await ui.screen.findByText("Ya formás parte del equipo de este proyecto.");
   assert.equal(
-    ui.screen.queryByRole("button", { name: "Postularme a este perfil" }),
+    ui.screen.queryByRole("button", { name: /^Postularme como / }),
     null,
   );
   assert.ok(ui.screen.getByRole("link", { name: "Ver mis colaboraciones ↗" }));
@@ -606,20 +670,20 @@ test("una colaboradora que ya participa recibe acceso a su colaboración sin nue
   );
 });
 
-test("crear proyecto permite elegir un perfil existente sin crear otro perfil", async () => {
+test("crear proyecto copia un modelo en un perfil independiente", async () => {
   const user = setup("colectivo", "/proyectos/nuevo");
   await ui.screen.findByLabelText("Nombre del perfil");
   await user.click(
-    ui.screen.getByRole("button", { name: "Usar un perfil existente" }),
+    ui.screen.getByRole("button", { name: "Usar un perfil como modelo" }),
   );
   await user.click(
-    ui.screen.getByRole("combobox", { name: "Perfil existente" }),
+    ui.screen.getByRole("combobox", { name: "Modelo de perfil" }),
   );
   await user.click(
     await ui.screen.findByRole("option", { name: "Frontend", exact: true }),
   );
   await user.click(
-    ui.screen.getByRole("button", { name: "Agregar perfil al proyecto" }),
+    ui.screen.getByRole("button", { name: "Crear copia para el proyecto" }),
   );
   await ui.screen.findByText("1 perfil listo para asociar");
   await user.type(
@@ -639,12 +703,12 @@ test("crear proyecto permite elegir un perfil existente sin crear otro perfil", 
   });
   assert.equal(
     calls.some((call) => call.method === "post" && call.url === "/perfiles"),
-    false,
+    true,
   );
   assert.deepEqual(
     calls.find((call) => call.method === "post" && call.url === "/proyectos")
       .body.perfilesRequeridos,
-    ["f1"],
+    ["f2"],
   );
 });
 
@@ -701,10 +765,10 @@ test("perfil nuevo permite crear habilidad y usar el código devuelto por backen
     }),
   );
   await user.click(
-    ui.screen.getByRole("button", { name: "Usar un perfil existente" }),
+    ui.screen.getByRole("button", { name: "Usar un perfil como modelo" }),
   );
   await user.click(
-    ui.screen.getByRole("combobox", { name: "Perfil existente" }),
+    ui.screen.getByRole("combobox", { name: "Modelo de perfil" }),
   );
   await user.click(
     await ui.screen.findByRole("option", {
@@ -713,13 +777,13 @@ test("perfil nuevo permite crear habilidad y usar el código devuelto por backen
     }),
   );
   await user.click(
-    ui.screen.getByRole("button", { name: "Agregar perfil al proyecto" }),
+    ui.screen.getByRole("button", { name: "Crear copia para el proyecto" }),
   );
   await ui.screen.findByText("1 perfil listo para asociar");
   assert.equal(
     calls.filter((call) => call.method === "post" && call.url === "/perfiles")
       .length,
-    1,
+    2,
   );
   assert.equal(
     calls.some((call) => call.method === "delete"),
@@ -845,12 +909,12 @@ test("organización encuentra postulaciones, administración y página de avance
       .getAttribute("href"),
     "#solicitudes",
   );
+  assert.ok(
+    ui.screen.getByRole("button", { name: "Editar búsqueda de Frontend" }),
+  );
   assert.equal(
-    ui
-      .within(actions)
-      .getByRole("link", { name: "Administrar perfiles" })
-      .getAttribute("href"),
-    "#administrar-perfiles",
+    ui.screen.queryByRole("link", { name: "Administrar perfiles" }),
+    null,
   );
   assert.ok(ui.screen.getByRole("region", { name: "Postulaciones recibidas" }));
   assert.ok(ui.screen.getByText("Organización comunidad", { exact: true }));
@@ -890,5 +954,217 @@ test("colaboradora puede consultar avances sin recibir controles de administraci
   assert.equal(
     ui.screen.queryByRole("button", { name: "Registrar avance" }),
     null,
+  );
+});
+
+test("colaboradora lee mensajes completos desde Avisos sin una solapa Mensajes", async () => {
+  setup("colaboradora", "/notificaciones");
+  messages.push({
+    _id: "m1",
+    id_colectivo: "o1",
+    id_colaboradora: "c1",
+    contenido:
+      "Hola, necesitamos ayuda con el diseño del sitio.\nPodemos coordinar el jueves.",
+  });
+  await ui.screen.findByText(/Hola, necesitamos ayuda con el diseño del sitio/);
+  assert.ok(ui.screen.getByText("De: Organización comunidad"));
+  const navigation = ui.within(
+    ui.screen.getByRole("navigation", { name: "Mi cuenta" }),
+  );
+  assert.equal(
+    navigation.queryByRole("link", { name: "Mensajes", exact: true }),
+    null,
+  );
+  assert.equal(
+    ui.screen.queryByRole("button", { name: "Marcar mensaje como leído" }),
+    null,
+  );
+});
+
+test("Avisos del colectivo enlaza las postulaciones pendientes al perfil correcto", async () => {
+  setup("colectivo", "/notificaciones");
+  applications.push({
+    _id: "a1",
+    id_proyecto: "p1",
+    id_perfil: "f1",
+    habilidades: ["s1"],
+    anonima: true,
+    estado: "pendiente",
+  });
+  const link = await ui.screen.findByRole("link", {
+    name: "Revisar postulaciones de Frontend en Proyecto comunidad",
+  });
+  assert.equal(
+    link.getAttribute("href"),
+    "/proyectos/p1?perfil=f1#solicitudes",
+  );
+  assert.equal(
+    ui
+      .within(ui.screen.getByRole("navigation", { name: "Mi cuenta" }))
+      .queryByRole("link", { name: "Mis colaboraciones", exact: true }),
+    null,
+  );
+  assert.equal(
+    calls.some(
+      (call) => call.method === "post" && call.url.includes("notificaciones"),
+    ),
+    false,
+  );
+});
+
+test("organización desvincula una participación desde el equipo del proyecto", async () => {
+  const user = setup("colectivo", "/proyectos/p1");
+  collaborations.push({
+    _id: "co1",
+    id_proyecto: "p1",
+    id_perfil: "f1",
+    id_colaboradora: "c1",
+    anonima: false,
+  });
+  const button = await ui.screen.findByRole("button", {
+    name: "Desvincular a Colaboradora del proyecto",
+  });
+  await user.click(button);
+  assert.equal(
+    calls.some((call) => call.method === "delete"),
+    false,
+  );
+  await user.click(
+    ui.screen.getByRole("button", { name: "Confirmar baja permanente" }),
+  );
+  await ui.screen.findByText("La participación se dio de baja del proyecto.");
+  await ui.waitFor(() => assert.equal(collaborations.length, 0));
+});
+
+test("selector de localidad filtra el catálogo completo y conserva solo una selección válida", async () => {
+  const { SearchableSelect } = await server.ssrLoadModule(
+    "/src/shared/components/SearchableSelect.jsx",
+  );
+  const options = Array.from({ length: 150 }, (_, index) => ({
+    id: `l${index + 1}`,
+    nombre: `Localidad ${index + 1}`,
+  }));
+  function Harness() {
+    const [value, setValue] = React.useState("");
+    return React.createElement(
+      "form",
+      { "aria-label": "Localidad de prueba" },
+      React.createElement(SearchableSelect, {
+        label: "Localidad",
+        name: "idLocalidad",
+        required: true,
+        options,
+        value,
+        onValueChange: setValue,
+        getOptionLabel: (option) => option.nombre,
+      }),
+    );
+  }
+  ui.render(React.createElement(Harness));
+  const user = userEvent.setup({ document });
+  const input = ui.screen.getByRole("combobox", { name: /^Localidad/ });
+  await user.type(input, "140");
+  await user.click(
+    await ui.screen.findByRole("option", {
+      name: "Localidad 140",
+      exact: true,
+    }),
+  );
+  const form = ui.screen.getByRole("form", { name: "Localidad de prueba" });
+  assert.equal(new FormData(form).get("idLocalidad"), "l140");
+  await user.clear(input);
+  await user.type(input, "Una localidad inventada");
+  assert.equal(new FormData(form).get("idLocalidad"), "");
+});
+
+test("perfil creado pero no asociado conserva el editor y reintenta sin duplicar el alta", async () => {
+  const user = setup("colectivo", "/proyectos/p1");
+  const adapter = client.defaults.adapter;
+  let associationFailed = false;
+  client.defaults.adapter = async (config) => {
+    if (config.method === "put" && config.url.endsWith("/perfiles/f2")) {
+      if (!associationFailed) {
+        associationFailed = true;
+        throw new Error("Asociación no disponible");
+      }
+      projects[0].perfilesRequeridos.push("f2");
+      return {
+        status: 200,
+        config,
+        headers: {},
+        data: { status: "success", data: projects[0] },
+      };
+    }
+    if (config.method === "patch" && config.url === "/perfiles/f2")
+      return {
+        status: 200,
+        config,
+        headers: {},
+        data: {
+          status: "success",
+          data: profiles.find((item) => item._id === "f2"),
+        },
+      };
+    return adapter(config);
+  };
+  await user.click(
+    await ui.screen.findByRole("button", { name: "Agregar perfil buscado" }),
+  );
+  await user.type(
+    ui.screen.getByLabelText("Nombre del perfil"),
+    "Nuevo puesto",
+  );
+  await user.type(ui.screen.getByLabelText("Cantidad de horas"), "3");
+  await user.click(
+    ui
+      .within(ui.screen.getByRole("group", { name: "Habilidades requeridas" }))
+      .getByRole("checkbox", { name: "React" }),
+  );
+  await user.click(
+    ui.screen.getByRole("button", { name: "Crear y agregar perfil" }),
+  );
+  const retry = await ui.screen.findByRole("button", {
+    name: "Guardar perfil",
+    exact: true,
+  });
+  assert.equal(
+    ui.screen.getByLabelText("Nombre del perfil").value,
+    "Nuevo puesto",
+  );
+  await user.click(retry);
+  await ui.within(ui.screen.getByRole("region", { name: "Perfiles buscados" })).findByRole("heading", { name: "Nuevo puesto", exact: true });
+  assert.equal(
+    calls.filter((call) => call.method === "post" && call.url === "/perfiles")
+      .length,
+    1,
+  );
+  assert.equal(projects[0].perfilesRequeridos.includes("f2"), true);
+});
+
+test("leer mensajes desde una novedad limpia filtros de otro contexto", async () => {
+  const user = setup(
+    "colaboradora",
+    "/notificaciones?tipo=novedades&q=Nuevo%20mensaje",
+  );
+  notices.push({
+    _id: "n1",
+    contenido: "Nuevo mensaje de Organización comunidad",
+    leido: false,
+  });
+  messages.push({
+    _id: "m1",
+    id_colectivo: "o1",
+    contenido: "Texto completo que no coincide con el filtro de novedades.",
+  });
+  await user.click(
+    await ui.screen.findByRole("button", { name: "Leer mensajes recibidos" }),
+  );
+  await ui.screen.findByText(
+    "Texto completo que no coincide con el filtro de novedades.",
+  );
+  assert.equal(
+    ui.screen.getByRole("searchbox", { name: "Buscar mensajes en esta página" })
+      .value,
+    "",
   );
 });
