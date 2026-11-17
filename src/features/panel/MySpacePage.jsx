@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from "../../shared/components/LoadingSkeleton.jsx";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { useAuth } from "../auth/hooks/useAuth.js";
@@ -45,7 +46,9 @@ export function MySpacePage() {
               de cada proyecto: puede estar finalizado.
             </p>
           )}
-          {projects.loading && <p role="status">Buscando tus proyectos…</p>}
+          {projects.loading && (
+            <LoadingSkeleton label="Buscando tus proyectos…" variant="list" />
+          )}
           {projects.error && (
             <p className="form-error" role="alert">
               {projects.error}
@@ -103,7 +106,9 @@ export function MySpacePage() {
         </section>
         <section className="space-card" aria-labelledby="my-notifications">
           <h2 id="my-notifications">Tus últimos avisos</h2>
-          {notifications.loading && <p role="status">Cargando tus avisos…</p>}
+          {notifications.loading && (
+            <LoadingSkeleton label="Cargando tus avisos…" variant="list" />
+          )}
           {notifications.error && (
             <p className="form-error" role="alert">
               {notifications.error}

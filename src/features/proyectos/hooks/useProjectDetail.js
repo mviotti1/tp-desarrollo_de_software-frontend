@@ -6,7 +6,9 @@ import {
 } from "../services/projectDetailService.js";
 
 export function useProjectDetail(id) {
-  const resource = useResource((signal) => getProjectDetail(id, signal), [id]);
+  const resource = useResource((signal) => getProjectDetail(id, signal), [id], {
+    keepOnReload: true,
+  });
   const action = useAction();
   async function close() {
     const success = await action.run(() => closeProject(id));

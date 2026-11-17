@@ -1,4 +1,6 @@
-import { Route, Routes, useParams } from "react-router-dom";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
+import { ThemeProvider } from "@mui/material/styles";
+import { theme } from "./theme.js";
 import { HomePage } from "../features/home/HomePage.jsx";
 import { SiteLayout } from "./layouts/SiteLayout.jsx";
 import { LoginPage } from "../features/auth/pages/LoginPage.jsx";
@@ -27,52 +29,71 @@ function ProjectDetailRoute({ history = false }) {
 
 export function App() {
   return (
-    <SiteLayout>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/proyectos" element={<ProjectsPage />} />
-        <Route path="/proyectos/:id" element={<ProjectDetailRoute />} />
-        <Route
-          path="/proyectos/:id/avances"
-          element={<ProjectDetailRoute history />}
-        />
-        <Route path="/ingresar" element={<LoginPage />} />
-        <Route path="/registro" element={<RegisterChoicePage />} />
-        <Route
-          path="/registro/organizacion"
-          element={<RegisterPage key="colectivo" role="colectivo" />}
-        />
-        <Route
-          path="/registro/colaboradora"
-          element={<RegisterPage key="colaboradora" role="colaboradora" />}
-        />
-        <Route element={<ProtectedRoute />}>
-          <Route path="/mi-espacio" element={<MySpacePage />} />
-          <Route path="/mi-perfil" element={<MyProfilePage />} />
-          <Route path="/colaboradoras" element={<CollaboratorsPage />} />
+    <ThemeProvider theme={theme}>
+      <SiteLayout>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/proyectos" element={<ProjectsPage />} />
+          <Route path="/proyectos/:id" element={<ProjectDetailRoute />} />
           <Route
-            path="/colaboradoras/:id"
-            element={<CollaboratorDetailPage />}
+            path="/proyectos/:id/avances"
+            element={<ProjectDetailRoute history />}
           />
-          <Route path="/colaboraciones" element={<CollaborationsPage />} />
-          <Route path="/mensajes" element={<MessagesPage />} />
-          <Route path="/notificaciones" element={<NotificationsPage />} />
-        </Route>
-        <Route element={<ProtectedRoute roles={["colectivo"]} />}>
-          <Route path="/proyectos/nuevo" element={<CreateProjectPage />} />
-        </Route>
-        <Route
-          path="*"
-          element={
-            <section className="not-found">
-              <h1>Por acá todavía no hay código.</h1>
-              <a className="button" href="/">
-                Volver al inicio ↗
-              </a>
-            </section>
-          }
-        />
-      </Routes>
-    </SiteLayout>
+          <Route path="/ingresar" element={<LoginPage />} />
+          <Route path="/registro" element={<RegisterChoicePage />} />
+          <Route
+            path="/registro/organizacion"
+            element={<RegisterPage key="colectivo" role="colectivo" />}
+          />
+          <Route
+            path="/registro/colaboradora"
+            element={<RegisterPage key="colaboradora" role="colaboradora" />}
+          />
+          <Route element={<ProtectedRoute />}>
+            <Route path="/mi-espacio" element={<MySpacePage />} />
+            <Route path="/mi-perfil" element={<MyProfilePage />} />
+            <Route path="/colaboradoras" element={<CollaboratorsPage />} />
+            <Route
+              path="/colaboradoras/:id"
+              element={<CollaboratorDetailPage />}
+            />
+            <Route path="/colaboraciones" element={<CollaborationsRoute />} />
+            <Route path="/mensajes" element={<MessagesRoute />} />
+            <Route path="/notificaciones" element={<NotificationsPage />} />
+          </Route>
+          <Route element={<ProtectedRoute roles={["colectivo"]} />}>
+            <Route path="/proyectos/nuevo" element={<CreateProjectPage />} />
+          </Route>
+          <Route
+            path="*"
+            element={
+              <section className="not-found">
+                <h1>Por acá todavía no hay código.</h1>
+                <a className="button" href="/">
+                  Volver al inicio ↗
+                </a>
+              </section>
+            }
+          />
+        </Routes>
+      </SiteLayout>
+    </ThemeProvider>
+  );
+}
+
+function MessagesRoute() {
+  const { session } = useAuth();
+  return session?.rol === "colaboradora" ? (
+    <Navigate to="/notificaciones?tipo=mensajes" replace />
+  ) : (
+    <MessagesPage />
+  );
+}
+function CollaborationsRoute() {
+  const { session } = useAuth();
+  return session?.rol === "colectivo" ? (
+    <Navigate to="/proyectos?propios=true" replace />
+  ) : (
+    <CollaborationsPage />
   );
 }

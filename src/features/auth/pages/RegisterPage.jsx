@@ -1,3 +1,5 @@
+import { LoadingSkeleton } from "../../../shared/components/LoadingSkeleton.jsx";
+import { SearchableSelect } from "../../../shared/components/SearchableSelect.jsx";
 import { SelectInput } from "../../../shared/components/SelectInput.jsx";
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
@@ -26,31 +28,22 @@ export function RegisterPage({ role }) {
     retry,
     addOption,
   } = useRegistration(role);
-  const [locationQuery, setLocationQuery] = useState("");
+  const [selectedLocationId, setSelectedLocationId] = useState("");
   const [provinceId, setProvinceId] = useState("");
   const [localError, setLocalError] = useState("");
   const [creatingSkill, setCreatingSkill] = useState(false);
   const navigate = useNavigate();
-  const visibleLocations = options
-    .filter(
-      (item) =>
-        !provinceId ||
-        String(
-          item.province?.id ||
-            item.provincia?.id ||
-            item.province_id ||
-            item.idProvincia ||
-            "",
-        ).padStart(2, "0") === provinceId,
-    )
-    .filter((item) =>
-      [item.name, item.nombre, item.province?.name, item.provincia?.nombre]
-        .filter(Boolean)
-        .join(" ")
-        .toLocaleLowerCase("es")
-        .includes(locationQuery.toLocaleLowerCase("es")),
-    )
-    .slice(0, 100);
+  const visibleLocations = options.filter(
+    (item) =>
+      !provinceId ||
+      String(
+        item.province?.id ||
+          item.provincia?.id ||
+          item.province_id ||
+          item.idProvincia ||
+          "",
+      ).padStart(2, "0") === provinceId,
+  );
   const locationLabel = (item) =>
     [
       item.name || item.nombre || item.id,
@@ -79,6 +72,15 @@ export function RegisterPage({ role }) {
     }
     if (!isOrganization && values.getAll("habilidades").length === 0) {
       setLocalError("Seleccioná al menos una habilidad.");
+      return;
+    }
+    if (
+      isOrganization &&
+      !visibleLocations.some((item) => String(item.id) === selectedLocationId)
+    ) {
+      setLocalError(
+        "Elegí una localidad de la lista antes de crear la cuenta.",
+      );
       return;
     }
     const credentials = { password: values.get("password") };
@@ -144,9 +146,13 @@ export function RegisterPage({ role }) {
         ← Elegir otro tipo de cuenta
       </Link>
       {loading && (
-        <p className="form-note" role="status">
-          {isOrganization ? "Cargando localidades…" : "Cargando habilidades…"}
-        </p>
+        <LoadingSkeleton
+          label={
+            isOrganization ? "Cargando localidades…" : "Cargando habilidades…"
+          }
+          variant="form"
+          count={2}
+        />
       )}
       {catalogError && (
         <div className="form-error" role="alert">
@@ -171,7 +177,11 @@ export function RegisterPage({ role }) {
           tarde.
         </p>
       )}
-      <form onSubmit={handleSubmit} aria-busy={pending}>
+      <form
+        onSubmit={handleSubmit}
+        aria-busy={pending}
+        hidden={loading || Boolean(catalogError)}
+      >
         <fieldset disabled={pending}>
           {isOrganization ? (
             <>
@@ -209,7 +219,10 @@ export function RegisterPage({ role }) {
                   <SelectInput
                     {...props}
                     value={provinceId}
-                    onValueChange={setProvinceId}
+                    onValueChange={(id) => {
+                      setProvinceId(id);
+                      setSelectedLocationId("");
+                    }}
                     disabled={loading || Boolean(catalogError)}
                   >
                     <option value="">Todas las provincias</option>
@@ -224,35 +237,18 @@ export function RegisterPage({ role }) {
                   </SelectInput>
                 )}
               </FormField>
-              <FormField
-                label="Buscar localidad"
-                value={locationQuery}
-                onChange={(event) => setLocationQuery(event.target.value)}
-                type="search"
-                placeholder="Escribí el nombre de tu localidad"
-                hint="Mostramos hasta 100 coincidencias. Escribí para acotar la búsqueda."
-              />
-              <FormField
+              <SearchableSelect
+                key={provinceId}
                 label="Localidad"
+                name="idLocalidad"
+                required
+                options={visibleLocations}
+                value={selectedLocationId}
+                onValueChange={setSelectedLocationId}
+                getOptionLabel={locationLabel}
+                disabled={loading || pending || Boolean(catalogError)}
                 error={fieldErrors["ubicacion.idLocalidad"]}
-              >
-                {(props) => (
-                  <SelectInput
-                    {...props}
-                    name="idLocalidad"
-                    required
-                    disabled={loading || Boolean(catalogError)}
-                    defaultValue=""
-                  >
-                    <option value="">Elegí una localidad</option>
-                    {visibleLocations.map((item) => (
-                      <option value={item.id} key={item.id}>
-                        {locationLabel(item)}
-                      </option>
-                    ))}
-                  </SelectInput>
-                )}
-              </FormField>
+              />
               <FormField
                 label="Dirección"
                 name="direccion"

@@ -19,9 +19,6 @@ export function AuthLayout({ title, description, children, wide = false }) {
           Tu talento y tus ideas pueden encontrar un lugar donde hacer la
           diferencia.
         </p>
-        <span className="auth-flower" aria-hidden="true">
-          ✳
-        </span>
       </aside>
       <div className="auth-card">
         <h1>{title}</h1>

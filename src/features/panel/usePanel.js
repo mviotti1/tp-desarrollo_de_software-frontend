@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiError } from "../../shared/api/apiError.js";
-import {
-  getNotifications,
-  getPanelProjects,
-} from "./panelService.js";
+import { getNotifications, getPanelProjects } from "./panelService.js";
 
 export function usePanel(session) {
   const [projects, setProjects] = useState({

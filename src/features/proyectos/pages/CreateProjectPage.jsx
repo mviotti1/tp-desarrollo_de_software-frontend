@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from "../../../shared/components/LoadingSkeleton.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
@@ -137,8 +138,8 @@ export function CreateProjectPage() {
         >
           <h2 id="new-profiles-title">El equipo que buscan</h2>
           <p>
-            Creá un perfil nuevo o elegí uno del catálogo. Podés combinar ambas
-            opciones en el mismo proyecto.
+            Creá un perfil propio o usá uno del catálogo como modelo. Cada
+            perfil agregado tendrá su propia identidad para este proyecto.
           </p>
           {savedProfiles.length > 0 && (
             <div
@@ -196,10 +197,15 @@ export function CreateProjectPage() {
               disabled={busy}
               onClick={() => setProfileMode("existing")}
             >
-              Usar un perfil existente
+              Usar un perfil como modelo
             </button>
           </div>
-          {loading && <p role="status">Cargando habilidades y perfiles…</p>}
+          {loading && (
+            <LoadingSkeleton
+              label="Cargando habilidades y perfiles…"
+              variant="list"
+            />
+          )}
           {catalogError && (
             <div className="form-error" role="alert">
               <p>{catalogError}</p>
@@ -215,10 +221,10 @@ export function CreateProjectPage() {
                 className="existing-profile-picker"
               >
                 <p className="muted-copy">
-                  Vas a reutilizar el mismo perfil. Si después lo editás, el
-                  cambio también se verá en otros proyectos que lo utilicen.
+                  Se creará una copia independiente para este proyecto. Los
+                  cambios no modificarán el perfil usado como modelo.
                 </p>
-                <FormField label="Perfil existente">
+                <FormField label="Modelo de perfil">
                   {(props) => (
                     <SelectInput
                       {...props}
@@ -226,7 +232,7 @@ export function CreateProjectPage() {
                       onValueChange={setSelectedExisting}
                       disabled={busy || !availableProfiles.length}
                     >
-                      <option value="">Elegí un perfil guardado</option>
+                      <option value="">Elegí un modelo guardado</option>
                       {availableProfiles.map((profile) => (
                         <option key={profile._id} value={profile._id}>
                           {profile.descripcion}
@@ -248,13 +254,13 @@ export function CreateProjectPage() {
                   className="button button-small"
                   type="button"
                   disabled={busy || !selectedExisting}
-                  onClick={() => {
+                  onClick={async () => {
                     focusSelection.current = true;
-                    if (addExistingProfile(selectedExisting))
+                    if (await addExistingProfile(selectedExisting))
                       setSelectedExisting("");
                   }}
                 >
-                  Agregar perfil al proyecto
+                  Crear copia para el proyecto
                 </button>
               </div>
               {editorOpen ? (

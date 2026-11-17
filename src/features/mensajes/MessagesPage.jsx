@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from "../../shared/components/LoadingSkeleton.jsx";
 import { SelectInput } from "../../shared/components/SelectInput.jsx";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -72,7 +73,7 @@ function MessagesContent({ session }) {
       </Link>
       <div className="messages-heading">
         <div>
-          <h1>Las buenas ideas empiezan conversando.</h1>
+          <h1>Mensajes</h1>
           <p className="page-intro">
             {isOrganization
               ? "Tus mensajes enviados a las personas que pueden sumar a tu causa."
@@ -103,9 +104,7 @@ function MessagesContent({ session }) {
             placeholder="Buscá una palabra del mensaje"
           />
           {messages.loading && (
-            <p role="status" className="form-note">
-              Cargando mensajes…
-            </p>
+            <LoadingSkeleton label="Cargando mensajes…" variant="list" />
           )}
           {messages.error && (
             <div className="form-error" role="alert">
@@ -206,15 +205,13 @@ function MessagesContent({ session }) {
             <span className="message-composer-icon">
               <Send size={27} aria-hidden="true" />
             </span>
-            <h2 id="compose-title">Tendé un puente.</h2>
+            <h2 id="compose-title">Enviar mensaje</h2>
             <p>
               Contale a una colaboradora de qué se trata tu proyecto y cómo
               puede sumar.
             </p>
             {contacts.loading && (
-              <p className="form-note" role="status">
-                Cargando destinatarias…
-              </p>
+              <LoadingSkeleton label="Cargando destinatarias…" variant="list" />
             )}
             {contacts.error && (
               <div className="form-error" role="alert">

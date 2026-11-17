@@ -34,7 +34,6 @@ export function ProjectCard({ project }) {
             ? "perfil con búsqueda abierta"
             : "perfiles con búsqueda abierta"}
         </span>
-        <span aria-hidden="true">✳</span>
       </div>
       <Link
         className="card-detail-link card-cover-link"

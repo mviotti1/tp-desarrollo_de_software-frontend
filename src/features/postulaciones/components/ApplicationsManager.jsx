@@ -1,4 +1,6 @@
+import { LoadingSkeleton } from "../../../shared/components/LoadingSkeleton.jsx";
 import { ConfirmDialog } from "../../../shared/components/ConfirmDialog.jsx";
+import { UiButton } from "../../../shared/components/UiButton.jsx";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../../auth/hooks/useAuth.js";
 import { useApplicationReview } from "../hooks/useApplicationReview.js";
@@ -17,6 +19,7 @@ export function ApplicationsManager({
   profileName,
   onChanged,
   projectFinished = false,
+  hideHeading = false,
 }) {
   const { session } = useAuth();
   const [params, setParams] = useSearchParams();
@@ -54,14 +57,16 @@ export function ApplicationsManager({
       className="applications-manager"
       aria-label={`Postulaciones de ${profileName || "este perfil"}`}
     >
-      <h3>{profileName || "Postulaciones recibidas"}</h3>
+      {!hideHeading && <h3>{profileName || "Postulaciones recibidas"}</h3>}
       {projectFinished && (
         <p className="application-help">
           El proyecto está finalizado. Podés revisar sus postulaciones, pero ya
           no aceptar nuevas colaboraciones.
         </p>
       )}
-      {applications.loading && <p role="status">Cargando postulaciones…</p>}
+      {applications.loading && (
+        <LoadingSkeleton label="Cargando postulaciones…" variant="list" />
+      )}
       {applications.error && (
         <div className="form-error" role="alert">
           <p>{applications.error}</p>
@@ -113,30 +118,39 @@ export function ApplicationsManager({
             <p className="application-help">
               Habilidades declaradas:{" "}
               {item.skillTitles?.join(" · ") || "Sin información disponible"}.
-              El backend comprobará el perfil y el cupo al aceptar.
+              Al aceptar se comprobarán los requisitos y el cupo.
             </p>
             {item.estado === "pendiente" && (
               <div className="application-actions">
-                <button
+                <UiButton
                   type="button"
-                  className="button button-small"
+                  variant="contained"
+                  aria-label={`Aceptar postulación ${(page - 1) * 5 + index + 1} para ${profileName}`}
                   disabled={pending || projectFinished}
                   onClick={() =>
-                    requestDecision({ id: item._id, state: "aceptada" })
+                    requestDecision({
+                      id: item._id,
+                      state: "aceptada",
+                      reference: `Postulación ${(page - 1) * 5 + index + 1}`,
+                    })
                   }
                 >
                   Aceptar
-                </button>
-                <button
+                </UiButton>
+                <UiButton
                   type="button"
-                  className="filter"
+                  aria-label={`Rechazar postulación ${(page - 1) * 5 + index + 1} para ${profileName}`}
                   disabled={pending}
                   onClick={() =>
-                    requestDecision({ id: item._id, state: "rechazada" })
+                    requestDecision({
+                      id: item._id,
+                      state: "rechazada",
+                      reference: `Postulación ${(page - 1) * 5 + index + 1}`,
+                    })
                   }
                 >
                   Rechazar
-                </button>
+                </UiButton>
               </div>
             )}
           </li>
@@ -188,6 +202,7 @@ export function ApplicationsManager({
         onCancel={() => setConfirmation(null)}
         onConfirm={decide}
       >
+        <p>{confirmation?.reference}</p>
         <p>Perfil: {profileName || "perfil seleccionado"}.</p>
         <p>
           {confirmation?.state === "aceptada"
