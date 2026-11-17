@@ -1,20 +1,32 @@
-export function ResourceFeedback({ loading, error, onRetry }) {
+import Alert from "@mui/material/Alert";
+import { LoadingSkeleton } from "./LoadingSkeleton.jsx";
+import { UiButton } from "./UiButton.jsx";
+
+export function ResourceFeedback({
+  loading,
+  error,
+  onRetry,
+  skeleton = "list",
+  data,
+}) {
   if (loading)
-    return (
-      <p className="form-note" role="status">
-        Cargando…
+    return data ? (
+      <p className="muted-copy" role="status">
+        Actualizando…
       </p>
+    ) : (
+      <LoadingSkeleton variant={skeleton} />
     );
   if (error)
     return (
-      <div className="form-error" role="alert">
+      <Alert severity="error" sx={{ my: 2 }}>
         <p>{error}</p>
         {onRetry && (
-          <button className="filter" type="button" onClick={onRetry}>
+          <UiButton type="button" onClick={onRetry}>
             Volver a intentar
-          </button>
+          </UiButton>
         )}
-      </div>
+      </Alert>
     );
   return null;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { UiButton } from "./UiButton.jsx";
 
 export function ConfirmDialog({
   open,
@@ -37,25 +38,24 @@ export function ConfirmDialog({
         </p>
       )}
       <div className="action-row">
-        <button
+        <UiButton
           type="button"
-          className="filter"
           onClick={onCancel}
           disabled={pending}
           aria-busy={pending}
           autoFocus
         >
           Cancelar
-        </button>
-        <button
+        </UiButton>
+        <UiButton
           type="button"
-          className="button button-small"
+          variant="contained"
           onClick={onConfirm}
           disabled={pending}
           aria-busy={pending}
         >
           {pending ? "Guardando…" : confirmLabel}
-        </button>
+        </UiButton>
       </div>
     </dialog>
   );
