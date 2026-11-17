@@ -1,3 +1,4 @@
+import { ContentSkeleton } from "../../shared/components/ContentSkeleton.jsx";
 import { Link, useParams } from "react-router-dom";
 import { useResource } from "../../shared/hooks/useResource.js";
 import { ResourceFeedback } from "../../shared/components/ResourceFeedback.jsx";
@@ -17,7 +18,11 @@ export function CollaboratorDetailPage() {
       <Link to="/colaboradoras" className="small-link">
         ← Volver a las colaboradoras
       </Link>
-      <ResourceFeedback {...resource} onRetry={resource.reload} />
+      <ResourceFeedback
+        {...resource}
+        onRetry={resource.reload}
+        loadingContent={<ContentSkeleton heading />}
+      />
       {!resource.loading &&
         !resource.error &&
         (person ? (

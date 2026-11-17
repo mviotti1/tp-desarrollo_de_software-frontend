@@ -1,4 +1,4 @@
-import { LoadingSkeleton } from "../../shared/components/LoadingSkeleton.jsx";
+import { CollaborationsSkeleton } from "./CollaborationsSkeleton.jsx";
 import { ConfirmDialog } from "../../shared/components/ConfirmDialog.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
@@ -72,9 +72,7 @@ export function CollaborationsPage() {
           ? "Consultá las participaciones aceptadas en los proyectos de tu organización."
           : "Acá están los proyectos en los que ya estás colaborando."}
       </p>
-      {collaborations.loading && (
-        <LoadingSkeleton label="Cargando colaboraciones…" variant="list" />
-      )}
+      {collaborations.loading && <CollaborationsSkeleton />}
       {collaborations.error && (
         <div className="form-error" role="alert">
           <p>{collaborations.error}</p>

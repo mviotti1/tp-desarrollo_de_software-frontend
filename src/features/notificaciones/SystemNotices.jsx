@@ -67,6 +67,7 @@ export function SystemNotices({ session }) {
         </p>
       )}
       <ResourceFeedback
+        skeleton="notice"
         loading={result.loading}
         error={result.error}
         onRetry={retry}
@@ -88,7 +89,7 @@ export function SystemNotices({ session }) {
                 </p>
                 {session.rol === "colaboradora" &&
                   /^Nuevo mensaje de /i.test(item.contenido || "") && (
-                  <UiButton onClick={() => setParams({ tipo: "mensajes" })}>
+                    <UiButton onClick={() => setParams({ tipo: "mensajes" })}>
                       Leer mensajes recibidos
                     </UiButton>
                   )}

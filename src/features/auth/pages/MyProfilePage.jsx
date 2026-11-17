@@ -1,3 +1,4 @@
+import { ContentSkeleton } from "../../../shared/components/ContentSkeleton.jsx";
 import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
 import { useMyProfile } from "../hooks/useMyProfile.js";
@@ -12,7 +13,11 @@ export function MyProfilePage() {
       <h1>
         {session.rol === "colectivo" ? "Nuestra organización" : "Mi perfil"}
       </h1>
-      <ResourceFeedback {...resource} onRetry={resource.reload} />
+      <ResourceFeedback
+        {...resource}
+        onRetry={resource.reload}
+        loadingContent={<ContentSkeleton />}
+      />
       {person && (
         <div className="content-grid">
           <section className="content-section">

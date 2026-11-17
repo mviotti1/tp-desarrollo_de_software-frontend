@@ -175,7 +175,7 @@ afterEach(() => {
   );
 });
 
-function setup(rol, path) {
+function setup(rol, path, beforeResponse) {
   calls = [];
   messages = [];
   notices = [];
@@ -194,6 +194,7 @@ function setup(rol, path) {
     },
   ];
   client.defaults.adapter = async (config) => {
+    if (beforeResponse) await beforeResponse(config);
     const body = config.data ? JSON.parse(config.data) : undefined;
     calls.push({
       method: config.method,
@@ -1132,7 +1133,9 @@ test("perfil creado pero no asociado conserva el editor y reintenta sin duplicar
     "Nuevo puesto",
   );
   await user.click(retry);
-  await ui.within(ui.screen.getByRole("region", { name: "Perfiles buscados" })).findByRole("heading", { name: "Nuevo puesto", exact: true });
+  await ui
+    .within(ui.screen.getByRole("region", { name: "Perfiles buscados" }))
+    .findByRole("heading", { name: "Nuevo puesto", exact: true });
   assert.equal(
     calls.filter((call) => call.method === "post" && call.url === "/perfiles")
       .length,
@@ -1167,4 +1170,76 @@ test("leer mensajes desde una novedad limpia filtros de otro contexto", async ()
       .value,
     "",
   );
+});
+
+test("registro conserva campos escritos mientras llega el catálogo de habilidades", async () => {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const user = setup(null, "/registro/colaboradora", (config) =>
+    config.url === "/habilidades" ? gate : undefined,
+  );
+  try {
+    await ui.screen.findByText("Cargando habilidades…");
+    const alias = ui.screen.getByLabelText("¿Cómo querés aparecer?");
+    assert.equal(alias.disabled, false);
+    await user.type(alias, "Mi alias sin perder");
+    assert.equal(
+      ui.screen.getByRole("button", { name: "Crear cuenta" }).disabled,
+      true,
+    );
+    await ui.act(async () => {
+      release();
+      await gate;
+    });
+    await ui.screen.findByRole("checkbox", { name: "React", exact: true });
+    assert.equal(alias.value, "Mi alias sin perder");
+    assert.equal(ui.screen.queryByText("Cargando habilidades…"), null);
+    assert.equal(
+      calls.some((call) => call.method === "post"),
+      false,
+    );
+  } finally {
+    release();
+  }
+});
+
+test("detalle carga su distribución sin controles ficticios y conserva el esqueleto fuera del árbol accesible", async () => {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  setup(null, "/proyectos/p1", () => gate);
+  try {
+    const loading = await ui.screen.findByText(
+      "Cargando el proyecto, su equipo y perfiles…",
+    );
+    const status = loading.closest('[role="status"]');
+    assert.ok(status);
+    assert.equal(
+      status.getAttribute("aria-busy"),
+      null,
+      "El estado debe anunciar la carga sin diferir el aviso hasta desmontarse",
+    );
+    assert.equal(status.querySelectorAll("a, button, input, select").length, 0);
+    assert.ok(
+      status.querySelector('[aria-hidden="true"] .project-detail-columns'),
+    );
+    await ui.act(async () => {
+      release();
+      await gate;
+    });
+    await ui.screen.findByRole("heading", {
+      name: "Proyecto comunidad",
+      level: 1,
+    });
+    assert.equal(
+      ui.screen.queryByText("Cargando el proyecto, su equipo y perfiles…"),
+      null,
+    );
+    assert.ok(document.querySelector(".project-detail-columns"));
+  } finally {
+    release();
+  }
 });

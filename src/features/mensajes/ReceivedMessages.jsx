@@ -44,6 +44,7 @@ export function ReceivedMessages({ session }) {
         placeholder="Organización o contenido"
       />
       <ResourceFeedback
+        skeleton="inbox"
         loading={messages.loading}
         error={messages.error}
         onRetry={retry}

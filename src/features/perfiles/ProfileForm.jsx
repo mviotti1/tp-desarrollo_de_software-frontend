@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from "../../shared/components/LoadingSkeleton.jsx";
 import { SelectInput } from "../../shared/components/SelectInput.jsx";
 import { SkillCreator } from "../habilidades/SkillCreator.jsx";
 import { useRef, useState } from "react";
@@ -8,6 +9,7 @@ import "./profiles.css";
 export function ProfileForm({
   initialValue,
   skills = [],
+  loadingSkills = false,
   onSubmit,
   pending = false,
   submitLabel = "Guardar perfil",
@@ -34,21 +36,26 @@ export function ProfileForm({
   const busy = useRef(false);
   async function submit(event) {
     event.preventDefault();
-    if (pending || creatingSkill || busy.current) return;
+    if (pending || loadingSkills || creatingSkill || busy.current) return;
     setError("");
     const data = new FormData(event.currentTarget);
     const descripcion = data.get("descripcion").trim();
     const horas = Number(data.get("horas"));
     const cantidad = data.get("cantidadColaboradoras");
     const closingDate = data.get("fechaFinPostulaciones");
-    if (initialValue?._id && initialValue.cantidadColaboradoras != null && !cantidad) {
+    if (
+      initialValue?._id &&
+      initialValue.cantidadColaboradoras != null &&
+      !cantidad
+    ) {
       setError(
         "Este perfil ya tiene un cupo. Podés cambiar la cantidad, pero por ahora no quitar el límite.",
       );
       return;
     }
     if (
-      initialValue?._id && initialValue.fechaFinPostulaciones &&
+      initialValue?._id &&
+      initialValue.fechaFinPostulaciones &&
       !data.get("fechaFinPostulaciones")
     ) {
       setError(
@@ -132,7 +139,7 @@ export function ProfileForm({
   }
   return (
     <form className="profile-form" onSubmit={submit} aria-busy={pending}>
-      <fieldset disabled={pending}>
+      <fieldset disabled={pending || loadingSkills}>
         <FormField
           label="Nombre del perfil"
           hint="Por ejemplo, Desarrollo frontend con React."
@@ -175,7 +182,14 @@ export function ProfileForm({
         <fieldset className="profile-skills">
           <legend>Habilidades requeridas</legend>
           <p>Elegí las habilidades que necesita cumplir la persona.</p>
-          <div>
+          {loadingSkills && (
+            <LoadingSkeleton
+              label="Cargando habilidades…"
+              variant="choices"
+              count={4}
+            />
+          )}
+          <div hidden={loadingSkills}>
             {availableSkills.map((skill) => (
               <label key={skill.codigo}>
                 <input
@@ -191,7 +205,14 @@ export function ProfileForm({
         <fieldset className="profile-skills">
           <legend>Habilidades opcionales</legend>
           <p>Sumarían al perfil, pero no son obligatorias.</p>
-          <div>
+          {loadingSkills && (
+            <LoadingSkeleton
+              label="Cargando habilidades…"
+              variant="choices"
+              count={4}
+            />
+          )}
+          <div hidden={loadingSkills}>
             {availableSkills.map((skill) => (
               <label key={skill.codigo}>
                 <input

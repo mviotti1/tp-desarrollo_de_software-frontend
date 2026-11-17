@@ -1,3 +1,4 @@
+import { ProjectCatalogSkeleton } from "../components/ProjectCatalogSkeleton.jsx";
 import { Pagination } from "../../../shared/components/Pagination.jsx";
 import { useClientPagination } from "../../../shared/hooks/useClientPagination.js";
 import { Link, useSearchParams } from "react-router-dom";
@@ -97,7 +98,11 @@ export function ProjectsPage() {
           </Link>
         </p>
       )}
-      <ResourceFeedback {...resource} onRetry={resource.reload} />
+      <ResourceFeedback
+        {...resource}
+        onRetry={resource.reload}
+        loadingContent={<ProjectCatalogSkeleton />}
+      />
       {!resource.loading && !resource.error && (
         <>
           <p className="catalog-count" role="status">

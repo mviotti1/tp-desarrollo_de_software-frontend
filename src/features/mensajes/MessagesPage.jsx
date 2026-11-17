@@ -104,7 +104,11 @@ function MessagesContent({ session }) {
             placeholder="Buscá una palabra del mensaje"
           />
           {messages.loading && (
-            <LoadingSkeleton label="Cargando mensajes…" variant="list" />
+            <LoadingSkeleton
+              label="Cargando mensajes…"
+              variant="list"
+              count={2}
+            />
           )}
           {messages.error && (
             <div className="form-error" role="alert">
@@ -210,9 +214,6 @@ function MessagesContent({ session }) {
               Contale a una colaboradora de qué se trata tu proyecto y cómo
               puede sumar.
             </p>
-            {contacts.loading && (
-              <LoadingSkeleton label="Cargando destinatarias…" variant="list" />
-            )}
             {contacts.error && (
               <div className="form-error" role="alert">
                 <p>{contacts.error}</p>
@@ -243,30 +244,40 @@ function MessagesContent({ session }) {
                   sending || contacts.loading || Boolean(contacts.error)
                 }
               >
-                <FormField label="Destinataria">
-                  {(attributes) => (
-                    <SelectInput
-                      {...attributes}
-                      value={recipient}
-                      onValueChange={(value) =>
-                        updateParam("destinataria", value)
-                      }
-                      required
-                    >
-                      <option value="">Elegí una colaboradora</option>
-                      {contacts.data.map((item) => (
-                        <option
-                          key={item.id}
-                          value={item.id}
-                          disabled={!item.acceptsMessages}
-                        >
-                          {item.name}
-                          {!item.acceptsMessages ? " · No recibe mensajes" : ""}
-                        </option>
-                      ))}
-                    </SelectInput>
-                  )}
-                </FormField>
+                {contacts.loading && (
+                  <LoadingSkeleton
+                    label="Cargando destinatarias…"
+                    variant="field"
+                  />
+                )}
+                <div hidden={contacts.loading}>
+                  <FormField label="Destinataria">
+                    {(attributes) => (
+                      <SelectInput
+                        {...attributes}
+                        value={recipient}
+                        onValueChange={(value) =>
+                          updateParam("destinataria", value)
+                        }
+                        required
+                      >
+                        <option value="">Elegí una colaboradora</option>
+                        {contacts.data.map((item) => (
+                          <option
+                            key={item.id}
+                            value={item.id}
+                            disabled={!item.acceptsMessages}
+                          >
+                            {item.name}
+                            {!item.acceptsMessages
+                              ? " · No recibe mensajes"
+                              : ""}
+                          </option>
+                        ))}
+                      </SelectInput>
+                    )}
+                  </FormField>
+                </div>
                 <FormField
                   label="Tu mensaje"
                   hint="Presentá la causa y el perfil que están buscando."

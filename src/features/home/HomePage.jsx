@@ -1,4 +1,4 @@
-import { LoadingSkeleton } from "../../shared/components/LoadingSkeleton.jsx";
+import { ProjectCatalogSkeleton } from "../proyectos/components/ProjectCatalogSkeleton.jsx";
 import { ArrowDown, ArrowUpRight, CodeXml, Heart, Search } from "lucide-react";
 import { ProjectCard } from "../proyectos/components/ProjectCard.jsx";
 import { useProjects } from "../proyectos/hooks/useProjects.js";
@@ -130,9 +130,7 @@ export function HomePage() {
           {projects.length} proyectos encontrados
         </p>
         <div aria-live="polite">
-          {loading && (
-            <LoadingSkeleton label="Cargando proyectos…" variant="cards" />
-          )}
+          {loading && <ProjectCatalogSkeleton showCount={false} />}
           {error && (
             <div className="empty-state" role="alert">
               <p>{error}</p>

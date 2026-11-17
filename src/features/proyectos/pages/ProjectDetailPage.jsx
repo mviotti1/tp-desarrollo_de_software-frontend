@@ -1,3 +1,4 @@
+import { ProjectDetailSkeleton } from "../components/ProjectDetailSkeleton.jsx";
 import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../../auth/hooks/useAuth.js";
@@ -24,11 +25,15 @@ export function ProjectDetailPage() {
         <Link className="small-link" to="/proyectos">
           ← Volver a los proyectos
         </Link>
-        <h1>Proyecto</h1>
+        <h1 className="sr-only">Proyecto</h1>
         <ResourceFeedback
           {...resource}
           onRetry={resource.reload}
-          skeleton="detail"
+          loadingContent={
+            <ProjectDetailSkeleton
+              organization={session?.rol === "colectivo"}
+            />
+          }
         />
       </section>
     );

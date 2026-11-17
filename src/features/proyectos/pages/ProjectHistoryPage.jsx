@@ -1,3 +1,4 @@
+import { ContentSkeleton } from "../../../shared/components/ContentSkeleton.jsx";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../../auth/hooks/useAuth.js";
 import { useProjectHistory } from "../hooks/useProjectHistory.js";
@@ -17,7 +18,11 @@ export function ProjectHistoryPage() {
       <Link className="small-link" to={`/proyectos/${id}`}>
         ← Volver al proyecto
       </Link>
-      <ResourceFeedback {...resource} onRetry={resource.reload} />
+      <ResourceFeedback
+        {...resource}
+        onRetry={resource.reload}
+        loadingContent={<ContentSkeleton heading sections={1} />}
+      />
       {project && (
         <>
           <h1>Avances de {project.titulo}</h1>

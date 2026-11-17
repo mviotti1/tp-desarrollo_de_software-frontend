@@ -58,7 +58,10 @@ export function ApplyToProfile({
   return (
     <div className="application-box">
       {applicant.loading && (
-        <LoadingSkeleton label="Consultando tus habilidades…" variant="list" />
+        <LoadingSkeleton
+          label="Consultando tus habilidades…"
+          variant="action"
+        />
       )}
       {applicant.error && (
         <div role="alert" className="form-error">
