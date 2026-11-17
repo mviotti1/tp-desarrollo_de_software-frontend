@@ -145,15 +145,6 @@ export function RegisterPage({ role }) {
       <Link className="text-link back-choice" to="/registro">
         ← Elegir otro tipo de cuenta
       </Link>
-      {loading && (
-        <LoadingSkeleton
-          label={
-            isOrganization ? "Cargando localidades…" : "Cargando habilidades…"
-          }
-          variant="form"
-          count={2}
-        />
-      )}
       {catalogError && (
         <div className="form-error" role="alert">
           <p>
@@ -180,7 +171,7 @@ export function RegisterPage({ role }) {
       <form
         onSubmit={handleSubmit}
         aria-busy={pending}
-        hidden={loading || Boolean(catalogError)}
+        hidden={Boolean(catalogError)}
       >
         <fieldset disabled={pending}>
           {isOrganization ? (
@@ -237,18 +228,26 @@ export function RegisterPage({ role }) {
                   </SelectInput>
                 )}
               </FormField>
-              <SearchableSelect
-                key={provinceId}
-                label="Localidad"
-                name="idLocalidad"
-                required
-                options={visibleLocations}
-                value={selectedLocationId}
-                onValueChange={setSelectedLocationId}
-                getOptionLabel={locationLabel}
-                disabled={loading || pending || Boolean(catalogError)}
-                error={fieldErrors["ubicacion.idLocalidad"]}
-              />
+              {loading && (
+                <LoadingSkeleton
+                  label="Cargando localidades…"
+                  variant="field"
+                />
+              )}
+              <div hidden={loading}>
+                <SearchableSelect
+                  key={provinceId}
+                  label="Localidad"
+                  name="idLocalidad"
+                  required
+                  options={visibleLocations}
+                  value={selectedLocationId}
+                  onValueChange={setSelectedLocationId}
+                  getOptionLabel={locationLabel}
+                  disabled={loading || pending || Boolean(catalogError)}
+                  error={fieldErrors["ubicacion.idLocalidad"]}
+                />
+              </div>
               <FormField
                 label="Dirección"
                 name="direccion"
@@ -274,6 +273,7 @@ export function RegisterPage({ role }) {
                 hint="Usá el identificador de tu cuenta, tal como querés registrarlo."
               />
               <SkillSelector
+                loading={loading}
                 options={options}
                 onCreated={addOption}
                 onBusyChange={setCreatingSkill}

@@ -8,6 +8,7 @@ export function ResourceFeedback({
   onRetry,
   skeleton = "list",
   data,
+  loadingContent,
 }) {
   if (loading)
     return data ? (
@@ -15,7 +16,7 @@ export function ResourceFeedback({
         Actualizando…
       </p>
     ) : (
-      <LoadingSkeleton variant={skeleton} />
+      loadingContent || <LoadingSkeleton variant={skeleton} />
     );
   if (error)
     return (

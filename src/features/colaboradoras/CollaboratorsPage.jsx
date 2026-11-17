@@ -1,3 +1,4 @@
+import { CollaboratorsSkeleton } from "./CollaboratorsSkeleton.jsx";
 import { Pagination } from "../../shared/components/Pagination.jsx";
 import { useClientPagination } from "../../shared/hooks/useClientPagination.js";
 import { SelectInput } from "../../shared/components/SelectInput.jsx";
@@ -87,7 +88,11 @@ export function CollaboratorsPage() {
           </SelectInput>
         </label>
       </div>
-      <ResourceFeedback {...resource} onRetry={resource.reload} />
+      <ResourceFeedback
+        {...resource}
+        onRetry={resource.reload}
+        loadingContent={<CollaboratorsSkeleton />}
+      />
       {!resource.loading && !resource.error && (
         <>
           <p className="catalog-count" role="status">

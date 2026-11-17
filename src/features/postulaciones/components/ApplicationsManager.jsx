@@ -65,7 +65,11 @@ export function ApplicationsManager({
         </p>
       )}
       {applications.loading && (
-        <LoadingSkeleton label="Cargando postulaciones…" variant="list" />
+        <LoadingSkeleton
+          label="Cargando postulaciones…"
+          variant="application"
+          count={1}
+        />
       )}
       {applications.error && (
         <div className="form-error" role="alert">

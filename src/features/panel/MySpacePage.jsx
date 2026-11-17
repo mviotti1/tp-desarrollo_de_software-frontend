@@ -107,7 +107,10 @@ export function MySpacePage() {
         <section className="space-card" aria-labelledby="my-notifications">
           <h2 id="my-notifications">Tus últimos avisos</h2>
           {notifications.loading && (
-            <LoadingSkeleton label="Cargando tus avisos…" variant="list" />
+            <LoadingSkeleton
+              label="Cargando tus avisos…"
+              variant="notice-row"
+            />
           )}
           {notifications.error && (
             <p className="form-error" role="alert">

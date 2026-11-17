@@ -46,7 +46,11 @@ export function PendingApplicationsInbox({ session }) {
           )
         }
       />
-      <ResourceFeedback {...resource} onRetry={resource.reload} />
+      <ResourceFeedback
+        skeleton="notice"
+        {...resource}
+        onRetry={resource.reload}
+      />
       {resource.data && !groups.length && (
         <p role="status">
           {search

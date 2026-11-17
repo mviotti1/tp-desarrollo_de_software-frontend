@@ -200,12 +200,6 @@ export function CreateProjectPage() {
               Usar un perfil como modelo
             </button>
           </div>
-          {loading && (
-            <LoadingSkeleton
-              label="Cargando habilidades y perfiles…"
-              variant="list"
-            />
-          )}
           {catalogError && (
             <div className="form-error" role="alert">
               <p>{catalogError}</p>
@@ -214,7 +208,7 @@ export function CreateProjectPage() {
               </button>
             </div>
           )}
-          {!loading && !catalogError && (
+          {!catalogError && (
             <>
               <div
                 hidden={profileMode !== "existing"}
@@ -224,27 +218,35 @@ export function CreateProjectPage() {
                   Se creará una copia independiente para este proyecto. Los
                   cambios no modificarán el perfil usado como modelo.
                 </p>
-                <FormField label="Modelo de perfil">
-                  {(props) => (
-                    <SelectInput
-                      {...props}
-                      value={selectedExisting}
-                      onValueChange={setSelectedExisting}
-                      disabled={busy || !availableProfiles.length}
-                    >
-                      <option value="">Elegí un modelo guardado</option>
-                      {availableProfiles.map((profile) => (
-                        <option key={profile._id} value={profile._id}>
-                          {profile.descripcion}
-                          {profile.estadoPostulaciones === "cerradas"
-                            ? " · Búsqueda cerrada"
-                            : ""}
-                        </option>
-                      ))}
-                    </SelectInput>
-                  )}
-                </FormField>
-                {!availableProfiles.length && (
+                {loading && (
+                  <LoadingSkeleton
+                    label="Cargando modelos de perfil…"
+                    variant="field"
+                  />
+                )}
+                <div hidden={loading}>
+                  <FormField label="Modelo de perfil">
+                    {(props) => (
+                      <SelectInput
+                        {...props}
+                        value={selectedExisting}
+                        onValueChange={setSelectedExisting}
+                        disabled={busy || !availableProfiles.length}
+                      >
+                        <option value="">Elegí un modelo guardado</option>
+                        {availableProfiles.map((profile) => (
+                          <option key={profile._id} value={profile._id}>
+                            {profile.descripcion}
+                            {profile.estadoPostulaciones === "cerradas"
+                              ? " · Búsqueda cerrada"
+                              : ""}
+                          </option>
+                        ))}
+                      </SelectInput>
+                    )}
+                  </FormField>
+                </div>
+                {!loading && !availableProfiles.length && (
                   <p className="form-note">
                     No quedan perfiles para agregar del catálogo. Podés crear
                     uno nuevo.
@@ -266,10 +268,11 @@ export function CreateProjectPage() {
               {editorOpen ? (
                 <div hidden={profileMode !== "new"}>
                   <ProfileForm
+                    loadingSkills={loading}
                     key={formVersion}
                     skills={skills}
                     onSubmit={submitProfile}
-                    pending={profilePending || projectPending}
+                    pending={loading || profilePending || projectPending}
                     onSkillCreated={addSkill}
                     onSkillBusyChange={setSkillPending}
                     submitLabel="Guardar y agregar este perfil"

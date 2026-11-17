@@ -28,6 +28,7 @@ export function ProjectTeam(props) {
       )}
       <ResourceFeedback
         {...resource}
+        skeleton="team"
         loading={
           resource.loading ||
           (props.session?.rol === "colaboradora" && props.applicant?.loading)

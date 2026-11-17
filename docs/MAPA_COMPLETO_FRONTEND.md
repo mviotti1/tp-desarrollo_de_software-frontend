@@ -501,3 +501,18 @@ Este apartado actualiza los recorridos anteriores: la colaboradora ya no tiene s
 ### Alcance y limitaciones
 
 El backend todavía admite perfiles compartidos. Las altas de esta interfaz crean copias independientes; no se migran automáticamente los perfiles antiguos ni sus postulaciones. Tampoco existe relación estructurada entre una notificación genérica y un mensaje individual: leer un aviso no confirma la lectura del mensaje. El backend no genera avisos de postulaciones/decisiones; el panel de pendientes consulta datos reales y no simula notificaciones persistentes.
+
+
+## Ajuste de skeletons por estructura
+
+Ver MEJORA_SKELETONS.md. LoadingSkeleton ahora compone filas, campos, opciones, acciones, tarjetas de inbox y equipo; también admite contenido de una feature. ResourceFeedback recibe `loadingContent` para esos casos.
+
+| Archivo nuevo | Responsabilidad |
+|---|---|
+| `src/features/proyectos/components/ProjectCatalogSkeleton.jsx` | Anticipa la grilla y cada zona de una tarjeta real del catálogo. También se usa en inicio sin contador. |
+| `src/features/proyectos/components/ProjectDetailSkeleton.jsx` | Anticipa encabezado, equipo y columnas de perfiles/avance con los mismos puntos de corte responsive. |
+| `src/features/colaboradoras/CollaboratorsSkeleton.jsx` | Anticipa tarjetas del directorio de personas sin inventar identidades ni contactos. |
+| `src/features/colaboraciones/CollaborationsSkeleton.jsx` | Anticipa la grilla de participaciones y sus zonas de acciones. |
+| `src/shared/components/ContentSkeleton.jsx` | Composición genérica de secciones de contenido en una o dos columnas para cuenta, perfil e historial. |
+
+SkillSelector y ProfileForm admiten carga de opciones para conservar sus campos y selecciones al llegar el catálogo. Ningún skeleton hace llamadas HTTP.
