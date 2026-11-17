@@ -11,7 +11,7 @@ npm run dev
 
 Abrir la URL de Vite, normalmente http://127.0.0.1:5173. Copiar .env.example a .env y configurar VITE_API_URL con la URL del backend, sin /api. Cambiar el entorno requiere reiniciar Vite. No colocar secretos en variables VITE.
 
-En esta sesión se usa http://localhost:3001: una copia local de develop dentro de tmp/backend (ignorado), preservando el checkout original del backend. La conexión y las pruebas requieren MongoDB y configuración local de esa API. No ejecutar el seed sobre la base existente.
+En esta sesión se usa http://localhost:3001: una copia local de develop dentro de tmp/cambio-localidades-backend (ignorado), con el proveedor geográfico actualizado, preservando el checkout original del backend. La conexión y las pruebas requieren MongoDB y configuración local de esa API. No ejecutar el seed sobre la base existente.
 
 ## Verificar
 
@@ -55,6 +55,10 @@ Por ejemplo, `mensajes/` contiene `MessagesPage.jsx`, `useMessages.js`,
 
 ## Alcance y revisión
 
+- [Mapa completo: qué contiene cada carpeta y archivo, botones y llamadas a la API](docs/MAPA_COMPLETO_FRONTEND.md).
+- [Auditoría de estructura accesible y recorridos por rol](docs/AUDITORIA_RECORRIDOS_ACCESIBLES.md).
+- [Auditoría de contraste, ARIA, teclado y tamaños móviles](docs/AUDITORIA_ACCESIBILIDAD.md).
+- [Auditoría de seguridad e integración](docs/AUDITORIA_SEGURIDAD.md).
 - [Interfaz, accesibilidad, flujos y paginación](docs/UI_Y_FLUJOS.md).
 - [Arquitectura y controles de capas](docs/ARQUITECTURA_FRONTEND.md).
 - [Cuatro features integradas y su validación](docs/REVISION_EN_4_COMMITS.md).
@@ -69,3 +73,6 @@ El registro de organización depende del catálogo externo de ubicaciones. La AP
 Branches, commits, merges y pushes solo por pedido explícito del usuario; no agregar coautores. AGENTS.md y los entornos locales están ignorados por Git.
 
 GitHub Actions ejecuta instalación, tests y compilación con cada push/merge a develop y en PRs hacia develop. Ver [.github/workflows/pruebas.yml](.github/workflows/pruebas.yml) y [entregas](docs/ENTREGAS.md).
+
+
+Detalle de la actualización de componentes, roles, localidades y límites del backend: [Cambios de UI por rol](docs/CAMBIOS_UI_POR_ROL.md).

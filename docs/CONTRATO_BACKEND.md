@@ -144,3 +144,8 @@ Colectivos, postulaciones, mensajes y notificaciones: `{ status, data, page, lim
 7. Búsqueda de colaboradoras, mensajes y notificaciones.
 8. Mis colaboraciones, desanotación y presentación de contacto según respuesta del servidor.
 9. E2E de flujo completo con dos roles y revisión de UX. No implementar todas estas partes en una única feature.
+
+
+## Actualización de UI del 16/11/2026
+
+Ver [Cambios de UI por rol](CAMBIOS_UI_POR_ROL.md) para los recorridos vigentes, auditorías y limitaciones de la API. Mensajes recibidos vive dentro de Avisos de colaboradora; el equipo se gestiona dentro del proyecto para organización. Las postulaciones pendientes son consultas reales, no nuevas notificaciones persistidas. Los perfiles nuevos por modelo se copian con ID propio.

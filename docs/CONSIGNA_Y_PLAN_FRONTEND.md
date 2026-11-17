@@ -19,6 +19,18 @@ Revisión: 15/11/2026. Fuente: tercera entrega del TP integrador Código a Volun
 | j. Datos de contacto con autorización         | /colaboradoras/:id                                                    | Solo se muestran campos entregados por servidor; si se omiten, se informa falta de acceso. No hay endpoint independiente de contacto que devuelva el fallo exigido por la consigna: ese punto queda pendiente en API                                 |
 | Avisos automáticos                            | /notificaciones                                                       | GET/PATCH leído implementados, sin POST. No-leído no permitido por DTO actual                                                                                                                                                                        |
 
+## Edición exigida por la consigna y pendiente de API
+
+La consigna exige estas funcionalidades:
+
+- **a. Registro y edición de organización.** Falta una operación HTTP para actualizar los datos de una organización existente.
+- **b. Registro y edición de colaboradora (carga de habilidades, datos de contacto, etc.).** Falta una operación HTTP para actualizar los datos y habilidades de una colaboradora existente.
+- **c. CRUD de proyectos.** Incluye actualización y eliminación. El backend permite crear, consultar y finalizar proyectos, pero no editar sus datos generales ni eliminarlos por HTTP.
+
+La consigna pide la funcionalidad de edición; no impone específicamente el verbo `PATCH`. La API podría implementarla mediante `PATCH` o `PUT`, según el contrato que defina el equipo de backend. El `PATCH /proyectos/:id` actual solo permite finalizar el proyecto; no reemplaza la edición de título o descripción. Editar perfiles buscados o logros tampoco reemplaza la edición del proyecto.
+
+Estos puntos siguen pendientes para cumplir completamente los casos a, b y c. Con el alcance actual de solo frontend, se documentan para el equipo de backend y no se agregan formularios que simulen guardar cambios. Cuando exista el contrato correspondiente, se podrán conectar los formularios y comprobar los permisos de quien edita.
+
 ## Qué no se debe agregar al frontend como si funcionara
 
 - Edición de organización o colaboradora, cambio de contraseña o recuperación de cuenta: sin endpoints.
@@ -55,3 +67,8 @@ Revisión: 15/11/2026. Fuente: tercera entrega del TP integrador Código a Volun
 - El backend actual entrega id_perfil en las colaboraciones. Los registros antiguos que no lo tengan no permiten deducir a qué perfil pertenece cada integrante; no se asignan por sus habilidades ni se modifica la base para corregirlos durante la auditoría.
 - Revisar con el equipo el anonimato antes de la aceptación: el alta de colaboradora genera avisos que incluyen cuentaGit (colaboradoraService.js y domain/notificacion.js). Ocultarlo en esta UI no corrige lo que entrega el servidor. No se cambió el backend.
 - La consulta visual y el login reales no equivalen a un E2E completo con escrituras. La revisión no ejecutó el seed ni creó, aceptó o eliminó registros de la base.
+
+
+## Actualización de UI del 16/11/2026
+
+Ver [Cambios de UI por rol](CAMBIOS_UI_POR_ROL.md) para los recorridos vigentes, auditorías y limitaciones de la API. Mensajes recibidos vive dentro de Avisos de colaboradora; el equipo se gestiona dentro del proyecto para organización. Las postulaciones pendientes son consultas reales, no nuevas notificaciones persistidas. Los perfiles nuevos por modelo se copian con ID propio.
