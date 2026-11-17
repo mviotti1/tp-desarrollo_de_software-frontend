@@ -54,7 +54,7 @@ summary:focus-visible {
   outline-offset: 5px;
 }
 .wrap {
-  width: min(1180px, calc(100% - 96px));
+  width: min(1440px, calc(100% - 56px));
   margin-inline: auto;
 }
 .site-header {
