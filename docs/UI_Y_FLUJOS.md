@@ -84,3 +84,21 @@ aceptaron solicitudes ni crearon recursos reales.
 Siguen pendientes el E2E completo con escrituras controladas y los faltantes de API
 documentados en CONSIGNA_Y_PLAN_FRONTEND.md (por ejemplo, postulaciones propias y
 edición de cuenta). No se presentan como flujos completos cuando la API no los ofrece.
+# Actualización: navegación móvil de cuenta
+
+En pantallas de hasta 800 px, el botón hamburguesa del encabezado abre un panel
+lateral desde la derecha. El panel presenta identidad, enlaces correspondientes
+al rol y Cerrar sesión al pie. Las solapas permanecen para escritorio. No hay
+scroll horizontal de secciones ni una segunda barra desplegable sobre el contenido.
+
+El panel utiliza un diálogo nativo con título accesible, foco inicial en Cerrar,
+Escape y devolución de foco al botón al cancelar. Al elegir una sección se
+cierra y la navegación enfoca el contenido. Se respeta movimiento reducido.
+La prueba DOM cubre ambos roles, navegación y cierre de sesión; se comprobó en
+navegador real la apertura, Escape y el cierre al navegar sin escribir en la base.
+
+
+
+## Actualización de UI del 16/11/2026
+
+Ver [Cambios de UI por rol](CAMBIOS_UI_POR_ROL.md) para los recorridos vigentes, auditorías y limitaciones de la API. Mensajes recibidos vive dentro de Avisos de colaboradora; el equipo se gestiona dentro del proyecto para organización. Las postulaciones pendientes son consultas reales, no nuevas notificaciones persistidas. Los perfiles nuevos por modelo se copian con ID propio.
