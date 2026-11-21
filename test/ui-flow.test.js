@@ -1,3 +1,4 @@
+import { AxiosError } from "axios";
 import { before, after, afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
@@ -1242,4 +1243,359 @@ test("detalle carga su distribución sin controles ficticios y conserva el esque
   } finally {
     release();
   }
+});
+
+function setupProfileEditing(role, options = {}) {
+  const user = setup(role, "/mi-perfil");
+  const fallback = client.defaults.adapter;
+  skillCatalog.push({ _id: "s2", codigo: "UX", titulo: "Diseño UX" });
+  let person =
+    role === "colectivo"
+      ? {
+          _id: "o1",
+          nombre: "Organización comunidad",
+          descripcion: "Causa original",
+          tipo: "fundacion",
+          ubicacion: { idLocalidad: "l1", direccion: "Calle original" },
+        }
+      : {
+          _id: "c1",
+          nombreFantasia: "Lucía",
+          cuentaGit: "lucia-git",
+          nombre: "Lucía",
+          apellido: "Pérez",
+          presentacion: "Mi presentación",
+          pronombres: ["ella", "elle"],
+          habilidades: options.missingSkill ? ["s-missing"] : ["s1"],
+          aceptaNotificaciones: false,
+        };
+  const writes = [];
+  const reply = (config, data) => ({
+    config,
+    status: 200,
+    headers: {},
+    data: { status: "success", data, totalPages: 1 },
+  });
+  client.defaults.adapter = async (config) => {
+    if (config.method === "put") {
+      const body = JSON.parse(config.data);
+      writes.push({
+        body,
+        url: config.url,
+        auth: config.headers.Authorization,
+      });
+      if (options.failure)
+        throw new AxiosError(
+          "Rechazado",
+          "ERR_BAD_REQUEST",
+          config,
+          {},
+          {
+            status: options.failure.status,
+            config,
+            data: {
+              status: "fail",
+              message: options.failure.message || "Datos inválidos",
+              details: options.failure.details,
+            },
+          },
+        );
+      person = {
+        ...person,
+        ...body,
+        ...(role === "colaboradora"
+          ? {
+              habilidades: body.habilidades.map(
+                (code) => skillCatalog.find((item) => item.codigo === code)._id,
+              ),
+            }
+          : {}),
+      };
+      return reply(config, person);
+    }
+    if (config.url === "/ubicaciones/localidades") {
+      if (options.locationFailure)
+        throw new AxiosError(
+          "No disponible",
+          "ERR_BAD_RESPONSE",
+          config,
+          {},
+          {
+            status: 500,
+            config,
+            data: {
+              status: "error",
+              message: "Catálogo temporalmente no disponible",
+            },
+          },
+        );
+      return reply(config, [
+        { id: "l1", name: "Rosario", province: { id: "82", name: "Santa Fe" } },
+        {
+          id: "l2",
+          name: "Palermo",
+          province: { id: "02", name: "Ciudad Autónoma de Buenos Aires" },
+        },
+      ]);
+    }
+    if (config.url === "/ubicaciones/provincias")
+      return reply(config, [
+        { id: "82", name: "Santa Fe" },
+        { id: "02", name: "Ciudad Autónoma de Buenos Aires" },
+      ]);
+    if (config.url === "/colaboradoras") return reply(config, [person]);
+    if (config.url === "/colectivos")
+      return reply(config, role === "colectivo" ? [person] : []);
+    return fallback(config);
+  };
+  return { user, writes };
+}
+
+test("edición de colaboradora precarga y guarda un solo campo sin borrar los demás", async () => {
+  const { user, writes } = setupProfileEditing("colaboradora");
+  await user.click(
+    await ui.screen.findByRole("button", { name: "Editar mi perfil" }),
+  );
+  assert.equal(ui.screen.getByLabelText("Cuenta Git").readOnly, true);
+  assert.equal(ui.screen.getByLabelText("Cuenta Git").value, "lucia-git");
+  assert.equal(
+    ui.screen.getByRole("checkbox", { name: "React", exact: true }).checked,
+    true,
+  );
+  assert.equal(ui.screen.getByLabelText("Pronombres").value, "ella, elle");
+  await user.clear(ui.screen.getByLabelText("Nombre de fantasía"));
+  await user.type(
+    ui.screen.getByLabelText("Nombre de fantasía"),
+    "Lucía nueva",
+  );
+  await user.click(ui.screen.getByRole("button", { name: "Guardar cambios" }));
+  await ui.screen.findByText("Guardamos los cambios de tu perfil.");
+  assert.deepEqual(writes[0].body, {
+    nombreFantasia: "Lucía nueva",
+    nombre: "Lucía",
+    apellido: "Pérez",
+    presentacion: "Mi presentación",
+    pronombres: ["ella", "elle"],
+    habilidades: ["React"],
+    aceptaNotificaciones: false,
+  });
+  assert.equal(writes[0].url, "/colaboradoras/c1");
+  assert.ok(writes[0].auth);
+  await ui.screen.findByRole("heading", { name: "Lucía nueva", exact: true });
+  await user.click(ui.screen.getByRole("button", { name: "Editar mi perfil" }));
+  assert.equal(
+    ui.screen.getByLabelText("Nombre de fantasía").value,
+    "Lucía nueva",
+  );
+});
+
+test("colaboradora cambia todos los datos editables y puede quitar campos opcionales", async () => {
+  const { user, writes } = setupProfileEditing("colaboradora");
+  await user.click(
+    await ui.screen.findByRole("button", { name: "Editar mi perfil" }),
+  );
+  for (const [label, value] of [
+    ["Nombre de fantasía", "Alias"],
+    ["Nombre", "Ana"],
+    ["Apellido", "García"],
+    ["Presentación", "Nueva presentación"],
+    ["Pronombres", "elle"],
+  ]) {
+    const input = ui.screen.getByLabelText(label, { exact: true });
+    await user.clear(input);
+    await user.type(input, value);
+  }
+  await user.click(
+    ui.screen.getByRole("checkbox", { name: "React", exact: true }),
+  );
+  await user.click(
+    ui.screen.getByRole("checkbox", { name: "Diseño UX", exact: true }),
+  );
+  await user.click(
+    ui.screen.getByRole("checkbox", { name: /Quiero recibir mensajes/ }),
+  );
+  await user.click(ui.screen.getByRole("button", { name: "Guardar cambios" }));
+  await ui.screen.findByRole("heading", { name: "Alias", exact: true });
+  assert.deepEqual(writes[0].body, {
+    nombreFantasia: "Alias",
+    nombre: "Ana",
+    apellido: "García",
+    presentacion: "Nueva presentación",
+    pronombres: ["elle"],
+    habilidades: ["UX"],
+    aceptaNotificaciones: true,
+  });
+  await user.click(ui.screen.getByRole("button", { name: "Editar mi perfil" }));
+  await user.clear(ui.screen.getByLabelText("Presentación"));
+  await user.clear(ui.screen.getByLabelText("Pronombres"));
+  await user.click(ui.screen.getByRole("button", { name: "Guardar cambios" }));
+  await ui.screen.findByText("Guardamos los cambios de tu perfil.");
+  assert.equal(writes[1].body.presentacion, "");
+  assert.deepEqual(writes[1].body.pronombres, []);
+});
+
+test("organización precarga su localidad y actualiza descripción ubicación y tipo sin enviar el nombre", async () => {
+  const { user, writes } = setupProfileEditing("colectivo");
+  await user.click(
+    await ui.screen.findByRole("button", { name: "Editar organización" }),
+  );
+  const location = await ui.screen.findByRole("combobox", {
+    name: "Localidad",
+    exact: true,
+  });
+  await ui.waitFor(() => assert.equal(location.value, "Rosario · Santa Fe"));
+  assert.equal(
+    ui.screen.getByLabelText("Nombre de la organización").readOnly,
+    true,
+  );
+  await user.clear(ui.screen.getByLabelText("Descripción", { exact: true }));
+  await user.type(
+    ui.screen.getByLabelText("Descripción", { exact: true }),
+    "Causa actualizada",
+  );
+  await user.clear(ui.screen.getByLabelText("Dirección"));
+  await user.type(ui.screen.getByLabelText("Dirección"), "Nueva dirección");
+  await user.click(
+    ui.screen.getByRole("combobox", { name: "Tipo de organización" }),
+  );
+  await user.click(
+    await ui.screen.findByRole("option", { name: "ONG", exact: true }),
+  );
+  await user.clear(location);
+  await user.type(location, "Palermo");
+  await user.click(
+    await ui.screen.findByRole("option", {
+      name: "Palermo · Ciudad Autónoma de Buenos Aires",
+    }),
+  );
+  await user.click(ui.screen.getByRole("button", { name: "Guardar cambios" }));
+  await ui.screen.findByText("Guardamos los cambios de tu perfil.");
+  assert.deepEqual(writes[0].body, {
+    descripcion: "Causa actualizada",
+    tipo: "ONG",
+    ubicacion: { idLocalidad: "l2", direccion: "Nueva dirección" },
+  });
+  assert.equal(writes[0].url, "/colectivos/o1");
+  await ui.screen.findByText("Causa actualizada");
+  await ui.screen.findByText(/Nueva dirección/);
+});
+
+test("errores 400 por campo y 403 conservan el formulario y permiten reintentar", async () => {
+  for (const status of [400, 403]) {
+    const options = {
+      failure: {
+        status,
+        details:
+          status === 400
+            ? [{ campo: "nombreFantasia", mensaje: "El alias no es válido" }]
+            : undefined,
+      },
+    };
+    const { user, writes } = setupProfileEditing("colaboradora", options);
+    await user.click(
+      await ui.screen.findByRole("button", { name: "Editar mi perfil" }),
+    );
+    await user.click(
+      ui.screen.getByRole("button", { name: "Guardar cambios" }),
+    );
+    const error = await ui.screen.findByRole("alert");
+    assert.match(
+      error.textContent,
+      status === 400 ? /Datos inválidos/ : /no tiene permiso/,
+    );
+    assert.equal(ui.screen.getByLabelText("Nombre de fantasía").value, "Lucía");
+    if (status === 400) {
+      assert.equal(
+        ui.screen
+          .getByLabelText("Nombre de fantasía")
+          .getAttribute("aria-invalid"),
+        "true",
+      );
+      await ui.waitFor(() =>
+        assert.equal(
+          document.activeElement,
+          ui.screen.getByLabelText("Nombre de fantasía"),
+        ),
+      );
+    }
+    const correctedAlias = ui.screen.getByLabelText("Nombre de fantasía");
+    await user.clear(correctedAlias);
+    await user.type(correctedAlias, "Alias corregido");
+    assert.equal(correctedAlias.value, "Alias corregido");
+    assert.equal(document.activeElement, correctedAlias);
+    options.failure = null;
+    await user.click(
+      ui.screen.getByRole("button", { name: "Guardar cambios" }),
+    );
+    await ui.screen.findByText("Guardamos los cambios de tu perfil.");
+    assert.equal(writes.length, 2);
+    ui.cleanup();
+  }
+});
+
+test("fallo de localidades conserva el borrador y se recupera sin recargar la página", async () => {
+  const options = { locationFailure: true };
+  const { user, writes } = setupProfileEditing("colectivo", options);
+  await user.click(
+    await ui.screen.findByRole("button", { name: "Editar organización" }),
+  );
+  await ui.screen.findByRole("alert");
+  await user.clear(ui.screen.getByLabelText("Descripción", { exact: true }));
+  await user.type(
+    ui.screen.getByLabelText("Descripción", { exact: true }),
+    "Borrador conservado",
+  );
+  assert.equal(
+    ui.screen.getByRole("button", { name: "Guardar cambios" }).disabled,
+    true,
+  );
+  assert.equal(writes.length, 0);
+  options.locationFailure = false;
+  await user.click(
+    ui.screen.getByRole("button", { name: "Volver a intentar" }),
+  );
+  await ui.screen.findByRole("combobox", { name: "Localidad", exact: true });
+  assert.equal(
+    ui.screen.getByLabelText("Descripción", { exact: true }).value,
+    "Borrador conservado",
+  );
+  await user.click(ui.screen.getByRole("button", { name: "Guardar cambios" }));
+  await ui.screen.findByText("Guardamos los cambios de tu perfil.");
+  assert.deepEqual(writes[0].body.ubicacion, {
+    idLocalidad: "l1",
+    direccion: "Calle original",
+  });
+});
+
+test("cancelar edición no envía PUT y una habilidad no resoluble bloquea el guardado", async () => {
+  const { user, writes } = setupProfileEditing("colaboradora");
+  await user.click(
+    await ui.screen.findByRole("button", { name: "Editar mi perfil" }),
+  );
+  await user.clear(ui.screen.getByLabelText("Nombre de fantasía"));
+  await user.type(
+    ui.screen.getByLabelText("Nombre de fantasía"),
+    "Sin guardar",
+  );
+  await user.click(ui.screen.getByRole("button", { name: "Cancelar edición" }));
+  await ui.screen.findByRole("heading", { name: "Lucía", exact: true });
+  assert.equal(writes.length, 0);
+  assert.equal(
+    document.activeElement,
+    ui.screen.getByRole("button", { name: "Editar mi perfil" }),
+  );
+  ui.cleanup();
+  const missing = setupProfileEditing("colaboradora", { missingSkill: true });
+  await missing.user.click(
+    await ui.screen.findByRole("button", { name: "Editar mi perfil" }),
+  );
+  assert.match(
+    (await ui.screen.findByRole("alert")).textContent,
+    /resolver todas tus habilidades/,
+  );
+  assert.equal(
+    ui.screen.queryByRole("button", { name: "Guardar cambios" }),
+    null,
+  );
+  assert.equal(missing.writes.length, 0);
 });

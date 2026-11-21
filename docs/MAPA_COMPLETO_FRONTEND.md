@@ -117,7 +117,7 @@ Monta React en el elemento `root` de `index.html`. Envuelve la aplicación con e
 | `src/features/auth/pages/LoginPage.jsx` | Usuario, contraseña, botón de mostrarla, Ingresar, errores, confirmación de cuenta creada y enlace a registro. | Ingresar llama a `authService.login`, guarda sesión e intenta volver a `state.from` o Mi espacio. Hay un retorno no confiable auditado por competir dos redirecciones. |
 | `src/features/auth/pages/RegisterChoicePage.jsx` | Dos tarjetas: Quiero colaborar y Somos una organización; enlace a login. | Elegir una lleva al formulario por rol. No registra todavía ni hace POST. |
 | `src/features/auth/pages/RegisterPage.jsx` | Organización: nombre/causa/tipo/ubicación/dirección. Colaboradora: alias, Git, presentación, datos opcionales, habilidades y preferencia de mensajes. Ambos: usuario y contraseñas. | Construye DTO, valida campos y coincidencia de contraseñas, usa el hook de registro y lleva al login con usuario precompletado. Filtrar localidades no crea ni modifica ubicaciones. |
-| `src/features/auth/pages/MyProfilePage.jsx` | Datos guardados de la propia organización o colaboradora y aviso de disponibilidad de edición. Para colectivo incluye Ver proyectos. | Consulta la cuenta. Ver proyectos abre `/proyectos?propios=true`. No existe guardado de cambios personales con la API actual. |
+| `src/features/auth/pages/MyProfilePage.jsx` | Datos guardados de la propia organización o colaboradora y aviso de disponibilidad de edición. Para colectivo incluye Ver proyectos. | Consulta la cuenta. Ver proyectos abre `/proyectos?propios=true`. Editar abre MyProfileEditor; guardar usa el PUT de cuenta propia disponible desde ff903bd. |
 
 ### Servicios y estilos
 
@@ -464,7 +464,7 @@ No hay formulario de Crear notificación ni POST desde frontend. Mensajes y avis
 
 ## Límites actuales que no hay que confundir con archivos faltantes
 
-No existen services de edición de organización/colaboradora ni edición general/eliminación de proyectos porque la API revisada no ofrece esas operaciones. No hay chat bidireccional, recuperación de contraseña o marcado de aviso no leído. Tampoco una página propia de pendientes de colaboradora respaldada por una consulta HTTP. Los faltantes exigidos por la consigna están documentados; no se simulan con botones o cambios solo locales.
+La edición de organización/colaboradora usa updateMyProfile desde ff903bd. Sigue sin existir edición general/eliminación de proyectos por la API revisada. No hay chat bidireccional, recuperación de contraseña o marcado de aviso no leído. Tampoco una página propia de pendientes de colaboradora respaldada por una consulta HTTP. Los faltantes exigidos por la consigna están documentados; no se simulan con botones o cambios solo locales.
 
 
 ## Actualización: componentes, avisos y gestión dentro del proyecto
@@ -516,3 +516,13 @@ Ver MEJORA_SKELETONS.md. LoadingSkeleton ahora compone filas, campos, opciones, 
 | `src/shared/components/ContentSkeleton.jsx` | Composición genérica de secciones de contenido en una o dos columnas para cuenta, perfil e historial. |
 
 SkillSelector y ProfileForm admiten carga de opciones para conservar sus campos y selecciones al llegar el catálogo. Ningún skeleton hace llamadas HTTP.
+
+
+## Edición de cuenta propia — 21/11/2026
+
+- `src/features/auth/adapters/myProfileEditor.js`: funciones puras profileToForm (IDs de skills a códigos y precarga) y formToProfilePayload (lista explícita de campos; PUT completo sin credenciales ni identificadores inmutables).
+- `src/features/auth/hooks/useEditMyProfile.js`: coordina borrador, catálogo geográfico, useAction para guardar, AbortController, errores por campo y respuesta exitosa.
+- `src/features/auth/components/MyProfileEditor.jsx`: formulario por rol dentro de /mi-perfil; campos asociados a labels, readonly para identidad, localidad buscable y habilidades seleccionadas. Maneja foco de inicio y errores.
+- `src/features/auth/styles/profile-edit.css`: layout de campos y habilidades, área táctil y adaptación a una columna en móvil.
+- `myProfileService.updateMyProfile`: PUT autenticado al ID de la sesión; valida envoltorio success y entidad devuelta. No usa GET individual ni renueva tokens.
+- `useMyProfile`: combina la lectura existente con la entidad completa devuelta por PUT, para actualizar sin recarga manual. MyProfilePage reinicia su estado al cambiar el token y muestra confirmación/cancelación.

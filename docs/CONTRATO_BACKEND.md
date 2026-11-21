@@ -1,6 +1,6 @@
 # Contrato del backend para las pantallas
 
-Revisión: 14/11/2026. Referencia: backend `origin/develop`, commit `6aa6cacc0ef242225c13f59c21d4c1233a540c2f`.
+Base de revisión: 14/11/2026, backend 6aa6cac. Actualización de edición: 21/11/2026, contrato suministrado del commit `ff903bd`; no se modifica el repositorio backend.
 
 ## Acuerdos
 
@@ -58,6 +58,8 @@ P = público, A = ambos roles autenticados, C = colectivo, V = colaboradora.
 | POST /login | P | Ingresar |
 | POST /colectivos | P | Registro de organización con credenciales |
 | POST /colaboradoras | P | Registro de colaboradora con credenciales |
+| PUT /colectivos/:id | C, cuenta propia | Editar descripción, ubicación y tipo desde /mi-perfil |
+| PUT /colaboradoras/:id | V, cuenta propia | Editar datos personales, habilidades y preferencia desde /mi-perfil |
 | GET /colectivos | P, paginado | Nombres y datos de organizaciones |
 | GET /habilidades | P | Opciones de formularios y nombres de habilidades |
 | POST /habilidades | P actualmente | Sin pantalla administrativa solicitada |
@@ -124,7 +126,7 @@ Colectivos, postulaciones, mensajes y notificaciones: `{ status, data, page, lim
 
 ## Límites que condicionan integración (sin modificar backend)
 
-- No hay PATCH de organización/colaboradora, DELETE de proyecto ni edición general de título/descripcion de proyecto en las rutas revisadas. PATCH /proyectos/:id solo modifica finalizado. No presentar un CRUD completo como implementado.
+- La edición de organización/colaboradora existe por PUT desde ff903bd, con campos limitados según el contrato siguiente. Sigue sin haber DELETE de proyecto ni edición general de título/descripcion de proyecto; PATCH /proyectos/:id solo modifica finalizado.
 - No hay GET /proyectos/:id ni /me ni listado de postulaciones propias para colaboradora. El detalle puede partir del catálogo y consultar subrecursos, atendiendo acceso directo por URL. Mis proyectos de colectivo puede filtrar id_colectivo en catálogo; no inventar endpoint.
 - Edición/baja de perfiles verifica rol colectivo, sin propiedad en el servicio. La UI de gestión se acota a contexto de proyectos propios, pero no afirmar que el servidor comprueba propiedad de cada perfil.
 - POST /habilidades es público y no existe administrador; no asumir el esquema de permisos propuesto antes de leer la feature.
@@ -149,3 +151,42 @@ Colectivos, postulaciones, mensajes y notificaciones: `{ status, data, page, lim
 ## Actualización de UI del 16/11/2026
 
 Ver [Cambios de UI por rol](CAMBIOS_UI_POR_ROL.md) para los recorridos vigentes, auditorías y limitaciones de la API. Mensajes recibidos vive dentro de Avisos de colaboradora; el equipo se gestiona dentro del proyecto para organización. Las postulaciones pendientes son consultas reales, no nuevas notificaciones persistidas. Los perfiles nuevos por modelo se copian con ID propio.
+
+
+## Edición de cuenta propia — ff903bd
+
+Los dos endpoints devuelven HTTP 200 y `{ status: "success", data: entidadActualizada }`. Requieren Bearer; el cliente pasa requiresAuth: true al transporte. El :id es el ID de la entidad (session.id), no el del documento de credenciales. El servidor verifica rol y propiedad.
+
+### PUT /colectivos/:id
+
+Rol colectivo. Body estricto, todos los campos obligatorios:
+
+```json
+{"descripcion":"Causa","ubicacion":{"idLocalidad":"ID_DEL_CATALOGO","direccion":"Dirección"},"tipo":"fundacion"}
+```
+
+Tipos exactos: fundacion, asociacion barrial, ONG, asamblea. No enviar nombre, usuario, password ni _id. Respuesta: _id, nombre, descripcion, ubicacion y tipo. Errores: 400 por campos inválidos/extra/faltantes; 401 por token; 403 por rol o ID ajeno; 404 por cuenta o localidad inexistente; 500 conocido cuando falla el proveedor externo de localidades.
+
+### PUT /colaboradoras/:id
+
+Rol colaboradora. Obligatorios: nombreFantasia, habilidades (mínimo un código real) y aceptaNotificaciones booleano. Opcionales: nombre, apellido, presentacion y pronombres (array de strings). No enviar cuentaGit, usuario, password ni _id. Respuesta: _id, nombreFantasia, cuentaGit, nombre, apellido, habilidades (ObjectIds), pronombres, presentacion y aceptaNotificaciones. Errores: 400 por validación; 401 por token; 403 por rol o ID ajeno; 404 por cuenta o código inexistente.
+
+**PUT reemplaza todos los campos editables.** Omitir un opcional de colaboradora lo elimina (null/[]). El adapter incluye siempre los opcionales actuales, incluso sin cambios; vaciarlos explícitamente desde el formulario representa quitarlos. Las lecturas de habilidades vuelven con IDs; el adapter resuelve los códigos desde skills y bloquea si falta una correspondencia.
+
+No existe GET /colectivos/:id ni GET /colaboradoras/:id. Se reutiliza getMyProfile(session, signal) y sus consultas existentes; no se inventan rutas individuales. La respuesta exitosa actualiza el perfil en pantalla y el formulario al reabrirlo. La sesión sigue vigente: no se refresca JWT porque ni sub ni cuentaGit cambian.
+
+Errores de validación: `{ status: "fail"|"error", message, details?: [{campo,mensaje}], timestamp }`. El hook conserva el mensaje global de apiError y también los detalles por campo. Ante 400/403/404/500 conserva el borrador y permite corregir/reintentar. Ante 401 el interceptor existente limpia la sesión.
+
+### Observaciones para backend
+
+- El reemplazo total hace que omitir un opcional borre información. Es parte del contrato, no se sustituye por un PATCH inventado; conviene que quede explícito en Swagger y con pruebas de regresión del servidor.
+- La asimetría entre habilidades enviadas por código y devueltas por ID exige cargar el catálogo para editar sin pérdida. La UI bloquea referencias no resolubles; una respuesta con ambos identificadores simplificaría el cliente, sin asumirla ahora.
+- Una caída del servicio geográfico puede impedir guardar también descripción/tipo aunque la localidad siga igual. Se conserva el formulario; la validación y disponibilidad del catálogo siguen siendo responsabilidad del servidor.
+- No existe GET individual propio y se necesita consultar listados para precargar. Se respeta el camino existente; no se agrega un endpoint /me desde el cliente.
+
+
+### Verificación frontend de esta actualización
+
+`npm test`: 78 pruebas aprobadas, incluida arquitectura. Se cubren precarga por rol, PUT completo sin pérdida de opcionales, habilidades ID→código, lista estricta de campos, errores 400/403 con corrección y reintento, cancelación, catálogo caído y habilidades irresolubles. `npm run build`: correcto; conserva la advertencia de tamaño del bundle.
+
+La prueba de navegador a 1280 y 390 px usó HTTP simulado según el contrato: ambos roles guardan y ven el resultado, sin desborde ni errores de ejecución y con botones de al menos 44 px. No se escribieron cuentas reales. Queda por comprobar el guardado contra una instancia desplegada con ff903bd; esta tarea no cambia ni arranca otra versión del repositorio backend.
