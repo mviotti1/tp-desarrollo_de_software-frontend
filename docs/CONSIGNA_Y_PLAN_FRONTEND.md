@@ -1,14 +1,14 @@
 # Consigna y continuación del frontend sobre la API actual
 
-Revisión: 15/11/2026. Fuente: tercera entrega del TP integrador Código a Voluntad. Contrato efectivo: backend origin/develop 6aa6cac. Acuerdo vigente: solo frontend, sin agregar o modificar endpoints.
+Revisión de edición: 21/11/2026. Fuente: tercera entrega del TP integrador Código a Voluntad y contrato suministrado del backend ff903bd. Acuerdo vigente: solo frontend, sin agregar o modificar endpoints.
 
 ## Casos de uso de la consigna
 
 | Caso                                          | Pantalla/código actual                                                | Estado y límite                                                                                                                                                                                                                                      |
 | --------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Login y rutas privadas                        | /ingresar, AuthProvider, ProtectedRoute y navegación por rol          | Implementado; login real probado con ambos roles                                                                                                                                                                                                     |
-| a. Registro y edición de organización         | /registro/organizacion y /mi-perfil                                   | Alta conectada, datos consultables; catálogo externo caído impide validar localidad. No existe PATCH para editar organización                                                                                                                        |
-| b. Registro y edición de colaboradora         | /registro/colaboradora y /mi-perfil                                   | Alta con habilidades, cuenta Git, presentación, nombre/apellido y pronombres opcionales; no hay PATCH para editar perfil existente                                                                                                                   |
+| a. Registro y edición de organización | /registro/organizacion y /mi-perfil | Alta y edición conectadas. PUT /colectivos/:id permite descripción, ubicación y tipo; nombre y credenciales no editables. La localidad debe validarse contra el catálogo disponible. |
+| b. Registro y edición de colaboradora | /registro/colaboradora y /mi-perfil | Alta y edición conectadas. PUT /colaboradoras/:id permite nombre de fantasía, habilidades por código, preferencia de avisos y datos opcionales; cuenta Git y credenciales no editables. |
 | c. CRUD de proyectos                          | /proyectos/nuevo y /proyectos/:id                                     | Crear, consultar, cerrar, gestionar perfiles y logros implementados. No hay edición general ni DELETE de proyecto por HTTP; no se presentan como terminados                                                                                          |
 | d. Búsquedas                                  | /proyectos?q=...&compatibles=true, /colaboradoras?q=...&id_perfil=... | Implementadas. Compatibilidad la calcula API; texto filtra el catálogo descargado, sin inventar filtros servidor                                                                                                                                     |
 | e. Proyecto, perfiles, participantes y avance | /proyectos/:id                                                        | Perfiles abiertos/cerrados, integrantes con anonimato, logros, porcentaje y enlaces; API pública no entrega nombres de colaboradoras: visitantes ven participación registrada/anónima y usuarios autenticados pueden abrir perfil público no anónimo |
@@ -19,21 +19,19 @@ Revisión: 15/11/2026. Fuente: tercera entrega del TP integrador Código a Volun
 | j. Datos de contacto con autorización         | /colaboradoras/:id                                                    | Solo se muestran campos entregados por servidor; si se omiten, se informa falta de acceso. No hay endpoint independiente de contacto que devuelva el fallo exigido por la consigna: ese punto queda pendiente en API                                 |
 | Avisos automáticos                            | /notificaciones                                                       | GET/PATCH leído implementados, sin POST. No-leído no permitido por DTO actual                                                                                                                                                                        |
 
-## Edición exigida por la consigna y pendiente de API
+## Edición exigida y disponible desde ff903bd
 
-La consigna exige estas funcionalidades:
+- **a. Organización:** desde /mi-perfil, Editar organización precarga descripción, ubicación y tipo; guarda con PUT /colectivos/:id y muestra la respuesta del servidor. El nombre de la organización, usuario y contraseña no se editan.
+- **b. Colaboradora:** desde /mi-perfil, Editar mi perfil permite nombre de fantasía, nombre/apellido, presentación, pronombres, habilidades y preferencia de mensajes/avisos. Guarda con PUT /colaboradoras/:id; no envía cuentaGit ni credenciales.
+- Los PUT son reemplazos completos: siempre se mandan todos los campos editables, incluidos los opcionales sin modificar. Las habilidades se convierten de ObjectIds a códigos usando el catálogo real; si alguna no puede resolverse se bloquea el guardado para evitar pérdidas.
+- La precarga sigue usando getMyProfile, con listado paginado de colectivos o cuenta privada de colaboradora y su catálogo. No hay GET individual de estas entidades.
+- **c. CRUD de proyectos:** sigue pendiente la edición general y eliminación por HTTP. PATCH /proyectos/:id solo modifica finalizado; no reemplaza la edición de título/descripción. Este límite es independiente de los nuevos PUT de cuenta.
 
-- **a. Registro y edición de organización.** Falta una operación HTTP para actualizar los datos de una organización existente.
-- **b. Registro y edición de colaboradora (carga de habilidades, datos de contacto, etc.).** Falta una operación HTTP para actualizar los datos y habilidades de una colaboradora existente.
-- **c. CRUD de proyectos.** Incluye actualización y eliminación. El backend permite crear, consultar y finalizar proyectos, pero no editar sus datos generales ni eliminarlos por HTTP.
-
-La consigna pide la funcionalidad de edición; no impone específicamente el verbo `PATCH`. La API podría implementarla mediante `PATCH` o `PUT`, según el contrato que defina el equipo de backend. El `PATCH /proyectos/:id` actual solo permite finalizar el proyecto; no reemplaza la edición de título o descripción. Editar perfiles buscados o logros tampoco reemplaza la edición del proyecto.
-
-Estos puntos siguen pendientes para cumplir completamente los casos a, b y c. Con el alcance actual de solo frontend, se documentan para el equipo de backend y no se agregan formularios que simulen guardar cambios. Cuando exista el contrato correspondiente, se podrán conectar los formularios y comprobar los permisos de quien edita.
+La edición trata errores por campo del 400, sesión expirada, permisos y catálogo de localidades no disponible. Conserva el borrador ante errores y ofrece reintento. Los permisos definitivos los controla el backend: rol y coincidencia entre :id y sub del token.
 
 ## Qué no se debe agregar al frontend como si funcionara
 
-- Edición de organización o colaboradora, cambio de contraseña o recuperación de cuenta: sin endpoints.
+- Cambio de nombre del colectivo, cuentaGit, usuario, contraseña o recuperación de cuenta: no hay operación habilitada para estos cambios.
 - Edición general/baja de proyecto o reapertura de proyecto finalizado: sin operación habilitada.
 - Mis postulaciones pendientes persistentes de colaboradora: sin consulta HTTP propia.
 - Marcar aviso como no leído: PATCH solo admite { leido: true }.
@@ -63,7 +61,7 @@ Estos puntos siguen pendientes para cumplir completamente los casos a, b y c. Co
 
 ## Revisión de contrato y límites de la evidencia
 
-- Se contrastaron las 33 operaciones de negocio del Swagger con los routers de origin/develop: tienen recorrido en el frontend. El Swagger omite algunos parámetros de paginación que sí admite el código; prevalece el contrato efectivo documentado en CONTRATO_BACKEND.md.
+- La auditoría previa contrastó 33 operaciones de negocio del Swagger con los routers de origin/develop. Esta actualización suma los dos PUT de edición de cuenta propia del contrato ff903bd. El Swagger omite algunos parámetros de paginación que sí admite el código; prevalece el contrato efectivo documentado en CONTRATO_BACKEND.md.
 - El backend actual entrega id_perfil en las colaboraciones. Los registros antiguos que no lo tengan no permiten deducir a qué perfil pertenece cada integrante; no se asignan por sus habilidades ni se modifica la base para corregirlos durante la auditoría.
 - Revisar con el equipo el anonimato antes de la aceptación: el alta de colaboradora genera avisos que incluyen cuentaGit (colaboradoraService.js y domain/notificacion.js). Ocultarlo en esta UI no corrige lo que entrega el servidor. No se cambió el backend.
 - La consulta visual y el login reales no equivalen a un E2E completo con escrituras. La revisión no ejecutó el seed ni creó, aceptó o eliminó registros de la base.

@@ -1,0 +1,80 @@
+.profile-editor {
+  max-width: 960px;
+}
+.profile-edit-form > fieldset {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.profile-edit-form textarea {
+  resize: vertical;
+}
+.profile-edit-form input[readonly] {
+  background: #edece3;
+  color: #59634f;
+}
+.profile-edit-fields,
+.profile-edit-skills-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+}
+.profile-edit-skills {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #c5cbb8;
+  border-radius: 12px;
+  margin-block: 22px;
+}
+.profile-edit-skills legend {
+  font-weight: 700;
+  padding-inline: 6px;
+}
+.profile-edit-form .checkbox-field {
+  min-height: 44px;
+  align-items: center;
+}
+.profile-edit-form .checkbox-field input {
+  flex-shrink: 0;
+}
+.profile-edit-form .MuiAutocomplete-popupIndicator,
+.profile-edit-form .MuiAutocomplete-clearIndicator {
+  min-width: 44px;
+  min-height: 44px;
+}
+.profile-edit-form .MuiAutocomplete-endAdornment {
+  display: flex;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.profile-edit-form .MuiAutocomplete-inputRoot {
+  padding-right: 56px !important;
+}
+.profile-edit-form .MuiAutocomplete-hasClearIcon .MuiAutocomplete-inputRoot {
+  padding-right: 100px !important;
+}
+.profile-edit-credentials {
+  border-top: 1px solid #c5cbb8;
+  padding-top: 20px;
+  margin-top: 24px;
+}
+.profile-edit-form .action-row {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.profile-save-notice {
+  margin-block: 20px;
+}
+@media (max-width: 600px) {
+  .profile-edit-fields,
+  .profile-edit-skills-grid {
+    grid-template-columns: 1fr;
+  }
+  .profile-editor {
+    padding: 20px;
+  }
+  .profile-edit-form .action-row > button {
+    width: 100%;
+  }
+}
