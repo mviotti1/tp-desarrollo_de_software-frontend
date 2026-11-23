@@ -88,7 +88,10 @@ before(async () => {
   dom.window.HTMLElement.prototype.scrollIntoView = () => {};
   globalThis.HTMLDialogElement = dom.window.HTMLDialogElement;
   globalThis.FormData = dom.window.FormData;
-  globalThis.sessionStorage = dom.window.sessionStorage;
+  Object.defineProperty(globalThis, "localStorage", {
+    value: dom.window.localStorage,
+    configurable: true,
+  });
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   dom.window.HTMLDialogElement.prototype.showModal = function () {
     this.open = true;

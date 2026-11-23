@@ -35,13 +35,25 @@ export function parseSession(value) {
 
 function restore() {
   try {
-    return parseSession(JSON.parse(sessionStorage.getItem(KEY)));
+    return parseSession(JSON.parse(localStorage.getItem(KEY)));
   } catch {
     return null;
   }
 }
 
 let current = restore();
+
+// Sincroniza login/logout hechos en otras pestañas (el evento "storage"
+// solo se dispara en las pestañas que no hicieron el cambio).
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key !== KEY && event.key !== null) return;
+    const next = restore();
+    if (next?.token === current?.token) return;
+    current = next;
+    listeners.forEach((listener) => listener());
+  });
+}
 export const getSession = () => current;
 export const subscribeSession = (listener) => {
   listeners.add(listener);
@@ -52,7 +64,7 @@ export function setSession(value) {
   const session = parseSession(value);
   if (!session) throw new Error("El servidor devolvió una sesión inválida.");
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(value));
+    localStorage.setItem(KEY, JSON.stringify(value));
   } catch {
     /* Sesión en memoria si el almacenamiento está deshabilitado. */
   }
@@ -66,7 +78,7 @@ export function clearSession(expectedToken) {
   if (expectedToken && expectedToken !== current?.token) return;
   current = null;
   try {
-    sessionStorage.removeItem(KEY);
+    localStorage.removeItem(KEY);
   } catch {
     /* Sin persistencia. */
   }
