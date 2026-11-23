@@ -21,14 +21,12 @@ export function CreateProjectPage() {
     addProfile,
     addExistingProfile,
     removeSelectedProfile,
-    addSkill,
     createProject,
     retry,
   } = useCreateProject();
   const [profileMode, setProfileMode] = useState("new");
   const [editorOpen, setEditorOpen] = useState(true);
   const [selectedExisting, setSelectedExisting] = useState("");
-  const [skillPending, setSkillPending] = useState(false);
   const [formVersion, setFormVersion] = useState(0);
   const selectionRef = useRef(null);
   const focusSelection = useRef(false);
@@ -39,7 +37,7 @@ export function CreateProjectPage() {
     }
   }, [savedProfiles.length]);
   const navigate = useNavigate();
-  const busy = profilePending || projectPending || skillPending;
+  const busy = profilePending || projectPending;
   const editingNew = profileMode === "new" && editorOpen;
   const availableProfiles = existingProfiles.filter(
     (profile) => !savedProfiles.some((item) => item._id === profile._id),
@@ -273,8 +271,6 @@ export function CreateProjectPage() {
                     skills={skills}
                     onSubmit={submitProfile}
                     pending={loading || profilePending || projectPending}
-                    onSkillCreated={addSkill}
-                    onSkillBusyChange={setSkillPending}
                     submitLabel="Guardar y agregar este perfil"
                     onCancel={
                       savedProfiles.length

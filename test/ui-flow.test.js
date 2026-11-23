@@ -204,15 +204,7 @@ function setup(rol, path, beforeResponse) {
       params: config.params,
     });
     let data;
-    if (config.method === "post" && config.url === "/habilidades") {
-      const created = {
-        ...body,
-        _id: "s2",
-        codigo: body.titulo.replaceAll(" ", "_"),
-      };
-      skillCatalog.push(created);
-      data = created;
-    } else if (config.method === "post" && config.url === "/perfiles") {
+    if (config.method === "post" && config.url === "/perfiles") {
       const profile = {
         ...body,
         _id: "f2",
@@ -589,11 +581,10 @@ test("navegación de organización permite recorrer todas sus pantallas", async 
   );
 });
 
-test("colaboradora accede al directorio y sus pantallas sin controles exclusivos de organización", async () => {
+test("colaboradora recorre sus pantallas sin el directorio ni controles exclusivos de organización", async () => {
   const user = setup("colaboradora", "/mi-espacio");
   for (const [label, title] of [
     ["Mi perfil", "Mi perfil"],
-    ["Buscar colaboradoras", "Talento para hacer equipo."],
     ["Mis colaboraciones", "Tus colaboraciones"],
     ["Avisos", "Avisos"],
   ]) {
@@ -603,6 +594,12 @@ test("colaboradora accede al directorio y sus pantallas sin controles exclusivos
         .getByRole("link", { name: label, exact: true }),
     );
     await ui.screen.findByRole("heading", { name: title, level: 1 });
+    assert.equal(
+      ui
+        .within(ui.screen.getByRole("navigation", { name: "Mi cuenta" }))
+        .queryByRole("link", { name: "Buscar colaboradoras", exact: true }),
+      null,
+    );
     assert.equal(
       ui.screen.queryByRole("link", { name: "Crear proyecto", exact: true }),
       null,
@@ -714,34 +711,24 @@ test("crear proyecto copia un modelo en un perfil independiente", async () => {
   );
 });
 
-test("perfil nuevo permite crear habilidad y usar el código devuelto por backend", async () => {
+test("perfil nuevo usa el catálogo y no ofrece crear habilidades", async () => {
   const user = setup("colectivo", "/proyectos/nuevo");
   await user.type(
     await ui.screen.findByLabelText("Nombre del perfil"),
     "Desarrollo con Kotlin",
   );
   await user.type(ui.screen.getByLabelText("Cantidad de horas"), "4");
-  await user.click(
-    ui.screen.getByRole("button", {
+  assert.equal(
+    ui.screen.queryByRole("button", {
       name: "¿No encontrás la tuya? Agregar habilidad",
     }),
-  );
-  await user.type(ui.screen.getByLabelText("Nombre de la habilidad"), "Kotlin");
-  await user.type(
-    ui.screen.getByLabelText("Descripción de la habilidad"),
-    "Desarrollo de aplicaciones",
-  );
-  await user.click(
-    ui.screen.getByRole("button", { name: "Agregar y seleccionar" }),
+    null,
   );
   const required = ui.screen.getByRole("group", {
     name: "Habilidades requeridas",
   });
-  await ui.waitFor(() =>
-    assert.equal(
-      ui.within(required).getByRole("checkbox", { name: "Kotlin" }).checked,
-      true,
-    ),
+  await user.click(
+    ui.within(required).getByRole("checkbox", { name: "React" }),
   );
   assert.equal(
     calls.some((call) => call.method === "post" && call.url === "/perfiles"),
@@ -751,15 +738,14 @@ test("perfil nuevo permite crear habilidad y usar el código devuelto por backen
     ui.screen.getByRole("button", { name: "Guardar y agregar este perfil" }),
   );
   await ui.screen.findByText("1 perfil listo para asociar");
-  assert.deepEqual(
-    calls.find((call) => call.method === "post" && call.url === "/habilidades")
-      .body,
-    { titulo: "Kotlin", descripcion: "Desarrollo de aplicaciones" },
+  assert.equal(
+    calls.some((call) => call.method === "post" && call.url === "/habilidades"),
+    false,
   );
   assert.deepEqual(
     calls.find((call) => call.method === "post" && call.url === "/perfiles")
       .body.habilidadesRequeridas,
-    ["Kotlin"],
+    ["React"],
   );
   await user.click(
     ui.screen.getByRole("button", {
@@ -1197,6 +1183,12 @@ test("registro conserva campos escritos mientras llega el catálogo de habilidad
     await ui.screen.findByRole("checkbox", { name: "React", exact: true });
     assert.equal(alias.value, "Mi alias sin perder");
     assert.equal(ui.screen.queryByText("Cargando habilidades…"), null);
+    assert.equal(
+      ui.screen.queryByRole("button", {
+        name: "¿No encontrás la tuya? Agregar habilidad",
+      }),
+      null,
+    );
     assert.equal(
       calls.some((call) => call.method === "post"),
       false,

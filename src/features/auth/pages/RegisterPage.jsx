@@ -26,12 +26,10 @@ export function RegisterPage({ role }) {
     pending,
     submit,
     retry,
-    addOption,
   } = useRegistration(role);
   const [selectedLocationId, setSelectedLocationId] = useState("");
   const [provinceId, setProvinceId] = useState("");
   const [localError, setLocalError] = useState("");
-  const [creatingSkill, setCreatingSkill] = useState(false);
   const navigate = useNavigate();
   const visibleLocations = options.filter(
     (item) =>
@@ -54,7 +52,6 @@ export function RegisterPage({ role }) {
   if (session) return <Navigate to="/mi-espacio" replace />;
   async function handleSubmit(event) {
     event.preventDefault();
-    if (creatingSkill) return;
     setLocalError("");
     const values = new FormData(event.currentTarget);
     const requiredText = isOrganization
@@ -275,8 +272,6 @@ export function RegisterPage({ role }) {
               <SkillSelector
                 loading={loading}
                 options={options}
-                onCreated={addOption}
-                onBusyChange={setCreatingSkill}
                 disabled={pending || loading || Boolean(catalogError)}
               />
               <FormField label="Presentación (opcional)">
@@ -351,12 +346,7 @@ export function RegisterPage({ role }) {
           <button
             type="submit"
             className="button form-submit"
-            disabled={
-              loading ||
-              Boolean(catalogError) ||
-              options.length === 0 ||
-              creatingSkill
-            }
+            disabled={loading || Boolean(catalogError) || options.length === 0}
           >
             {pending ? "Creando tu cuenta…" : "Crear cuenta"}
             <ArrowUpRight size={18} />

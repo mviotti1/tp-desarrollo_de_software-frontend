@@ -92,13 +92,6 @@ export function useCreateProject() {
     if (!profileBusy.current && !projectBusy.current)
       setSavedProfiles((current) => current.filter((item) => item._id !== id));
   }
-  function addSkill(skill) {
-    setSkills((current) =>
-      current.some((item) => item.codigo === skill.codigo)
-        ? current
-        : [...current, skill],
-    );
-  }
   async function createProject({ titulo, descripcion }) {
     if (projectBusy.current || profileBusy.current) return null;
     if (!titulo.trim() || !descripcion.trim()) {
@@ -140,7 +133,6 @@ export function useCreateProject() {
     existingProfiles,
     addExistingProfile,
     removeSelectedProfile,
-    addSkill,
     loading,
     catalogError,
     savedProfiles,

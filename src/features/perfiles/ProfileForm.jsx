@@ -1,6 +1,5 @@
 import { LoadingSkeleton } from "../../shared/components/LoadingSkeleton.jsx";
 import { SelectInput } from "../../shared/components/SelectInput.jsx";
-import { SkillCreator } from "../habilidades/SkillCreator.jsx";
 import { useRef, useState } from "react";
 import { FormField } from "../../shared/components/FormField.jsx";
 import { apiError } from "../../shared/api/apiError.js";
@@ -14,18 +13,7 @@ export function ProfileForm({
   pending = false,
   submitLabel = "Guardar perfil",
   onCancel,
-  onSkillCreated,
-  onSkillBusyChange,
 }) {
-  const [createdSkills, setCreatedSkills] = useState([]);
-  const [creatingSkill, setCreatingSkill] = useState(false);
-  const [skillKind, setSkillKind] = useState("required");
-  const availableSkills = [
-    ...skills,
-    ...createdSkills.filter(
-      (skill) => !skills.some((item) => item.codigo === skill.codigo),
-    ),
-  ];
   const [required, setRequired] = useState(
     initialValue?.habilidadesRequeridas || [],
   );
@@ -36,7 +24,7 @@ export function ProfileForm({
   const busy = useRef(false);
   async function submit(event) {
     event.preventDefault();
-    if (pending || loadingSkills || creatingSkill || busy.current) return;
+    if (pending || loadingSkills || busy.current) return;
     setError("");
     const data = new FormData(event.currentTarget);
     const descripcion = data.get("descripcion").trim();
@@ -190,7 +178,7 @@ export function ProfileForm({
             />
           )}
           <div hidden={loadingSkills}>
-            {availableSkills.map((skill) => (
+            {skills.map((skill) => (
               <label key={skill.codigo}>
                 <input
                   type="checkbox"
@@ -213,7 +201,7 @@ export function ProfileForm({
             />
           )}
           <div hidden={loadingSkills}>
-            {availableSkills.map((skill) => (
+            {skills.map((skill) => (
               <label key={skill.codigo}>
                 <input
                   type="checkbox"
@@ -225,48 +213,6 @@ export function ProfileForm({
             ))}
           </div>
         </fieldset>
-        <SkillCreator
-          options={availableSkills}
-          disabled={pending}
-          selectionLabel={
-            skillKind === "required"
-              ? "como requerida para este perfil"
-              : "como opcional para este perfil"
-          }
-          onBusyChange={(value) => {
-            setCreatingSkill(value);
-            onSkillBusyChange?.(value);
-          }}
-          onCreated={(skill) => {
-            setCreatedSkills((current) => [...current, skill]);
-            onSkillCreated?.(skill);
-          }}
-          onSelected={(skill) => {
-            const add = (current) =>
-              current.includes(skill.codigo)
-                ? current
-                : [...current, skill.codigo];
-            const remove = (current) =>
-              current.filter((code) => code !== skill.codigo);
-            setRequired(skillKind === "required" ? add : remove);
-            setOptional(skillKind === "optional" ? add : remove);
-          }}
-          selectionControl={
-            <FormField label="Usar la habilidad como">
-              {(props) => (
-                <SelectInput
-                  {...props}
-                  value={skillKind}
-                  onValueChange={setSkillKind}
-                  disabled={creatingSkill}
-                >
-                  <option value="required">Requerida para este perfil</option>
-                  <option value="optional">Opcional para este perfil</option>
-                </SelectInput>
-              )}
-            </FormField>
-          }
-        />
         <FormField label="Modalidad de colaboración">
           {(props) => (
             <SelectInput
@@ -332,20 +278,11 @@ export function ProfileForm({
           </p>
         )}
         <div className="profile-actions">
-          <button
-            className="button button-small"
-            type="submit"
-            disabled={creatingSkill}
-          >
+          <button className="button button-small" type="submit">
             {pending ? "Guardando perfil…" : submitLabel}
           </button>
           {onCancel && (
-            <button
-              className="filter"
-              type="button"
-              onClick={onCancel}
-              disabled={creatingSkill}
-            >
+            <button className="filter" type="button" onClick={onCancel}>
               Cancelar
             </button>
           )}

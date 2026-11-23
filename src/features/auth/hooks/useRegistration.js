@@ -75,12 +75,6 @@ export function useRegistration(role) {
     fieldErrors,
     pending,
     submit,
-    addOption: (skill) =>
-      setOptions((current) =>
-        current.some((item) => item._id === skill._id)
-          ? current
-          : [...current, skill],
-      ),
     retry: () => setAttempt((value) => value + 1),
   };
 }

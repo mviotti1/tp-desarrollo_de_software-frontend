@@ -15,8 +15,9 @@ describe('enviarMensaje', () => {
     cy.contains('h1', 'Hola,', { timeout: 30000 }).should('be.visible')
 
     //ir sección mensajes
-    const pestanaMensajes = cy.get(
-      ".workspace-nav.wrap > a:nth-child(5)"
+    const pestanaMensajes = cy.contains(
+      '.workspace-nav.wrap > a',
+      'Mensajes'
     )
     pestanaMensajes.click()
     cy.contains('h1', 'Mensajes', { timeout: 30000 }).should('be.visible')
@@ -72,8 +73,9 @@ describe('enviarMensaje', () => {
     cy.contains('h1', 'Hola,', { timeout: 30000 }).should('be.visible')
 
     //ir sección avisos
-    const pestanaMensajes2 = cy.get(
-      ".workspace-nav.wrap > a:nth-child(5)"
+    const pestanaMensajes2 = cy.contains(
+      '.workspace-nav.wrap > a',
+      'Avisos'
     )
     pestanaMensajes2.click()
 

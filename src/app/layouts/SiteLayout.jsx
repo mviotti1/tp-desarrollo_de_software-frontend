@@ -15,9 +15,11 @@ export function SiteLayout({ children }) {
       session?.rol === "colectivo" ? "Nuestra organización" : "Mi perfil",
     ],
     ...(session?.rol === "colectivo"
-      ? [["/proyectos/nuevo", "Crear proyecto"]]
+      ? [
+          ["/proyectos/nuevo", "Crear proyecto"],
+          ["/colaboradoras", "Buscar colaboradoras"],
+        ]
       : []),
-    ["/colaboradoras", "Buscar colaboradoras"],
     ...(session?.rol === "colaboradora"
       ? [["/colaboraciones", "Mis colaboraciones"]]
       : []),

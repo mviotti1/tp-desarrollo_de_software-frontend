@@ -1,15 +1,7 @@
 import { LoadingSkeleton } from "../../shared/components/LoadingSkeleton.jsx";
 import { useState } from "react";
-import { SkillCreator } from "./SkillCreator.jsx";
-import "./skills.css";
 
-export function SkillSelector({
-  options,
-  onCreated,
-  onBusyChange,
-  disabled,
-  loading = false,
-}) {
+export function SkillSelector({ options, disabled, loading = false }) {
   const [selected, setSelected] = useState([]);
   return (
     <fieldset className="skill-options" disabled={disabled}>
@@ -41,19 +33,6 @@ export function SkillSelector({
             <span>{skill.titulo}</span>
           </label>
         ))}
-        <SkillCreator
-          options={options}
-          onCreated={onCreated}
-          onBusyChange={onBusyChange}
-          disabled={disabled}
-          onSelected={(skill) =>
-            setSelected((current) =>
-              current.includes(skill.codigo)
-                ? current
-                : [...current, skill.codigo],
-            )
-          }
-        />
       </div>
     </fieldset>
   );
