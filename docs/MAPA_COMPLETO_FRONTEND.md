@@ -480,7 +480,7 @@ Este apartado actualiza los recorridos anteriores: la colaboradora ya no tiene s
 | `src/shared/components/SearchableSelect.jsx` | Autocomplete MUI: integra búsqueda y selección en un campo. Filtra en tiempo real, permite teclado y solo entrega el ID de una opción válida. Escribir texto no crea una localidad. El registro lo usa con el catálogo recibido. |
 | `src/features/mensajes/ReceivedMessages.jsx` | Dibuja mensajes completos recibidos dentro de Avisos de la colaboradora. Usa useMessages y filtros de URL; muestra organización y contenido. No implementa chat ni confirmación de lectura de mensajes. |
 | `src/features/notificaciones/SystemNotices.jsx` | Dibuja novedades del sistema, búsqueda y filtro de lectura. Marcar leído llama al hook y al PATCH de notificaciones existente. Leer mensajes abre el otro panel y limpia filtros de contexto. |
-| `src/features/postulaciones/services/pendingApplicationsService.js` | Consulta proyectos de la organización, perfiles vigentes y todas las páginas de postulaciones por perfil. Devuelve grupos con pendientes y enlaces; no crea notificaciones. |
+| `src/features/postulaciones/services/pendingApplicationsService.js` | Consulta GET `/colectivos/:id/postulaciones?estado=pendiente` (cada postulación con su proyecto y perfil) y las agrupa por perfil. Devuelve grupos con pendientes y enlaces; no crea notificaciones. |
 | `src/features/postulaciones/components/PendingApplicationsInbox.jsx` | Panel Postulaciones dentro de Avisos de organización. Muestra pendientes por proyecto/perfil y enlace a su revisión. La carga se ejecuta al montar ese panel. |
 | `src/features/proyectos/components/ProjectApplications.jsx` | Sección compacta de postulaciones recibidas, ubicada arriba de los perfiles. El query `perfil` y el ancla `solicitudes` abren la búsqueda correspondiente y llevan el foco al panel de revisión. Compone ApplicationsManager, que mantiene aceptar/rechazar. |
 | `src/features/proyectos/services/projectTeamService.js` | Compone el equipo con fuentes públicas o privadas según sesión. Oculta identidad anónima a visitantes y terceros; permite al propietario consultar sus colaboraciones. Reutiliza datos de applicant para la persona autenticada. |
@@ -492,7 +492,7 @@ Este apartado actualiza los recorridos anteriores: la colaboradora ya no tiene s
 
 - Localidad: escribir → SearchableSelect filtra opciones → seleccionar guarda ID → useRegistration valida y registrationService envía el registro. No se envía texto libre como ID.
 - Avisos de persona: NotificationsPage monta ReceivedMessages o SystemNotices según `tipo`; cada panel carga su información al ser seleccionado.
-- Pendientes de organización: PendingApplicationsInbox → pendingApplicationsService → GET de sus búsquedas y postulaciones → enlace al proyecto → ProjectApplications → ApplicationsManager → PATCH aceptar/rechazar, previa confirmación.
+- Pendientes de organización: PendingApplicationsInbox → pendingApplicationsService → GET /colectivos/:id/postulaciones?estado=pendiente → enlace al proyecto → ProjectApplications → ApplicationsManager → PATCH aceptar/rechazar, previa confirmación.
 - Equipo: ProjectTeam → useProjectTeam → removeCollaboration → DELETE existente → recarga del proyecto y equipo.
 - Fallo de asociación tras crear perfil: el hook conserva su ID y formulario; Guardar perfil reintenta asociarlo sin repetir el POST de creación.
 

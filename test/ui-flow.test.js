@@ -399,27 +399,26 @@ function setup(rol, path, beforeResponse) {
           }))
         : simulatedCollaborators;
     }
-    else if (config.url === "/postulaciones/pendientes")
-      // Como el backend: pendientes por perfil de los proyectos propios.
-      data = projects
-        .filter((project) => project.id_colectivo === "o1")
-        .flatMap((project) =>
-          project.perfilesRequeridos.map((profileId) => ({
-            proyecto: { _id: project._id, titulo: project.titulo },
-            perfil: {
-              _id: profileId,
-              descripcion: profiles.find((profile) => profile._id === profileId)
-                ?.descripcion,
-            },
-            cantidad: applications.filter(
-              (item) =>
-                item.estado === "pendiente" &&
-                item.id_proyecto === project._id &&
-                item.id_perfil === profileId,
-            ).length,
-          })),
+    else if (/^\/colectivos\/[^/]+\/postulaciones$/.test(config.url)) {
+      // Como el backend: las postulaciones de los proyectos propios, con proyecto y perfil.
+      const own = projects.filter((project) => project.id_colectivo === "o1");
+      data = applications
+        .filter(
+          (item) =>
+            own.some((project) => project._id === item.id_proyecto) &&
+            (!config.params?.estado || item.estado === config.params.estado),
         )
-        .filter((row) => row.cantidad > 0);
+        .map((item) => {
+          const project = own.find((p) => p._id === item.id_proyecto);
+          const profile = profiles.find((p) => p._id === item.id_perfil);
+          return {
+            ...item,
+            proyecto: { _id: project._id, titulo: project.titulo },
+            perfil: profile ? { _id: profile._id, descripcion: profile.descripcion } : null,
+          };
+        });
+      paginated = true;
+    }
     else if (config.url.endsWith("/perfiles"))
       data = profiles.filter((profile) =>
         projects

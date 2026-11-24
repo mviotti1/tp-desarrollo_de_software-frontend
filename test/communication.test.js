@@ -44,20 +44,21 @@ afterEach(() => {
   clearSession();
 });
 
-test("bandeja de postulaciones pide los conteos al backend en un solo pedido", async () => {
+test("bandeja de postulaciones pide las pendientes del colectivo y las agrupa por perfil", async () => {
   signIn();
   const paths = [];
   httpClient.defaults.adapter = async (config) => {
     paths.push(config.url);
-    assert.equal(config.url, "/postulaciones/pendientes");
+    assert.equal(config.url, "/colectivos/owner-1/postulaciones");
+    assert.equal(config.params.estado, "pendiente");
     assert.equal(config.requiresAuth, true);
-    return respond(config, [
-      {
-        proyecto: { _id: "p1", titulo: "Proyecto propio" },
-        perfil: { _id: "f1", descripcion: "Tester" },
-        cantidad: 2,
-      },
-    ]);
+    const pendiente = (id) => ({
+      _id: id,
+      estado: "pendiente",
+      proyecto: { _id: "p1", titulo: "Proyecto propio" },
+      perfil: { _id: "f1", descripcion: "Tester" },
+    });
+    return respond(config, [pendiente("a1"), pendiente("a2")], { totalPages: 1 });
   };
   const groups = await getPendingApplications({ id: "owner-1" });
   assert.deepEqual(groups, [
@@ -70,7 +71,7 @@ test("bandeja de postulaciones pide los conteos al backend en un solo pedido", a
     },
   ]);
   // Un solo pedido: ni el catálogo de proyectos ni uno por perfil.
-  assert.deepEqual(paths, ["/postulaciones/pendientes"]);
+  assert.deepEqual(paths, ["/colectivos/owner-1/postulaciones"]);
 });
 
 test("mensajes pagina con Bearer sin enviar la identidad del dueño", async () => {

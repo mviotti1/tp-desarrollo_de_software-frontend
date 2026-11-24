@@ -1,19 +1,28 @@
-import { httpClient } from "../../../shared/api/httpClient.js";
+import { getAllPages } from "../../../shared/api/getAllPages.js";
 
-// La bandeja de la organización: cuántas postulaciones pendientes tiene cada perfil de sus
-// proyectos. El backend las cuenta en un solo pedido (la organización sale del token).
+/*
+La bandeja de la organización: cuántas postulaciones pendientes tiene cada perfil de sus
+proyectos. Las pendientes salen de GET /colectivos/:id/postulaciones?estado=pendiente (cada una
+con su proyecto y perfil) y acá se agrupan por perfil.
+*/
 export async function getPendingApplications(session, signal) {
-  const { data } = await httpClient.get("/postulaciones/pendientes", {
-    signal,
-    requiresAuth: true,
-  });
-  if (data.status !== "success" || !Array.isArray(data.data))
-    throw new Error("El servidor devolvió una respuesta inesperada.");
-  return data.data.map((item) => ({
-    projectId: String(item.proyecto._id),
-    projectTitle: item.proyecto.titulo,
-    profileId: String(item.perfil._id),
-    profileName: item.perfil.descripcion || "Perfil del proyecto",
-    count: item.cantidad,
-  }));
+  const pending = await getAllPages(
+    `/colectivos/${encodeURIComponent(session.id)}/postulaciones`,
+    { signal, requiresAuth: true, params: { estado: "pendiente" } },
+  );
+  const groups = new Map();
+  for (const item of pending) {
+    if (!item.proyecto || !item.perfil) continue;
+    const key = `${item.proyecto._id}:${item.perfil._id}`;
+    const group = groups.get(key) || {
+      projectId: String(item.proyecto._id),
+      projectTitle: item.proyecto.titulo,
+      profileId: String(item.perfil._id),
+      profileName: item.perfil.descripcion || "Perfil del proyecto",
+      count: 0,
+    };
+    group.count += 1;
+    groups.set(key, group);
+  }
+  return [...groups.values()];
 }
