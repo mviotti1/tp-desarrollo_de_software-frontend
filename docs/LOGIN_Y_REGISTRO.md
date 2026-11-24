@@ -10,7 +10,7 @@
 
 ## Sesión
 
-AuthProvider/useAuth manejan una sesión por pestaña en sessionStorage, conservada al recargar. No se guarda la contraseña. Token JWT real del backend, vencimiento, cierre de sesión, manejo de 401 privado y 403 sin desloguear. Las solicitudes canceladas/antiguas no cierran una sesión nueva. Rutas privadas sin sesión redirigen al login. Usuarios con sesión no entran a formularios de registro.
+AuthProvider/useAuth manejan la sesión en localStorage: se comparte entre pestañas del mismo navegador (login y logout se sincronizan con el evento storage) y se conserva al recargar o cerrar el navegador hasta que vence el token o se cierra sesión. No se guarda la contraseña. Token JWT real del backend, vencimiento, cierre de sesión, manejo de 401 privado y 403 sin desloguear. Las solicitudes canceladas/antiguas no cierran una sesión nueva. Rutas privadas sin sesión redirigen al login. Usuarios con sesión no entran a formularios de registro.
 
 El rol e ID se obtienen de la respuesta de login. El frontend no elige el rol durante el ingreso ni manda identidad ajena en operaciones privadas. No hay refresh, recuperación de contraseña ni /me en el contrato actual.
 

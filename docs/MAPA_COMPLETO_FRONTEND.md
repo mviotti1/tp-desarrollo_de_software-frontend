@@ -73,7 +73,7 @@ Monta React en el elemento `root` de `index.html`. Envuelve la aplicación con e
 | --- | --- | --- |
 | `src/shared/api/httpClient.js` | Instancia Axios: URL base, timeout, JSON e interceptores. Adjunta Bearer solo en solicitudes marcadas `requiresAuth`; bloquea privadas sin sesión válida y limpia la sesión correspondiente ante un 401 privado. | Lo usan los services al ingresar, publicar, postularse, consultar mensajes, etc. Es el lugar central para cambiar la configuración HTTP. No reemplaza los permisos del backend. |
 | `src/shared/api/apiError.js` | Convierte errores de conexión, timeout, permisos o mensajes del backend en texto utilizable por la UI. | Los hooks/páginas lo llaman al fallar una operación para mostrar error y permitir reintento. |
-| `src/shared/session/sessionStore.js` | Sesión en memoria y sessionStorage. Lee claims del JWT, rol, ID y vencimiento; notifica suscriptores, guarda o borra sesión y evita que un 401 de un token antiguo borre una sesión nueva. | Después del login, al salir o al vencer la sesión. Decodificar claims en el navegador no valida la firma: la autorización efectiva la hace el backend. |
+| `src/shared/session/sessionStore.js` | Sesión en memoria y localStorage, sincronizada entre pestañas con el evento storage. Lee claims del JWT, rol, ID y vencimiento; notifica suscriptores, guarda o borra sesión y evita que un 401 de un token antiguo borre una sesión nueva. | Después del login, al salir o al vencer la sesión. Decodificar claims en el navegador no valida la firma: la autorización efectiva la hace el backend. |
 
 ### Componentes compartidos
 
@@ -347,7 +347,7 @@ LoginPage: Usuario + Contraseña → botón Ingresar
   → destino de navegación
 ```
 
-La sesión es estado del frontend; la contraseña no se guarda en sessionStorage. El retorno al destino original tiene un defecto auditado y pendiente: describir esta cadena no significa que ese retorno esté corregido.
+La sesión es estado del frontend; la contraseña no se guarda en localStorage. El retorno al destino original tiene un defecto auditado y pendiente: describir esta cadena no significa que ese retorno esté corregido.
 
 ### Registrar una organización y elegir ubicación
 
