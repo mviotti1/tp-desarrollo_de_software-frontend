@@ -18,21 +18,16 @@ export function buildApplicantSkills(collaborator, catalog) {
 }
 
 export async function getApplicant(session, signal) {
-  // people sigue siendo el listado: el equipo del proyecto lo usa para mostrar nombres.
-  const [{ person: collaborator, skills: catalog }, people, collaborations] =
+  // Las colaboraciones ya traen los nombres: no hace falta el listado de colaboradoras.
+  const [{ person: collaborator, skills: catalog }, collaborations] =
     await Promise.all([
       getCollaborator(session.id, signal),
-      httpClient.get("/colaboradoras", { signal, requiresAuth: true }),
       httpClient.get("/colaboraciones", { signal, requiresAuth: true }),
     ]);
   if (!collaborator)
     throw new Error("No encontramos el perfil asociado a tu cuenta.");
   return {
     collaborator,
-    people: people.data.data.map(({ _id, nombreFantasia }) => ({
-      _id,
-      nombreFantasia,
-    })),
     skills: buildApplicantSkills(collaborator, catalog),
     collaborations: collaborations.data.data,
   };

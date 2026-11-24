@@ -27,7 +27,6 @@ export function useProjectTeam({
       session?.token,
       publicMembers,
       owner,
-      applicant?.people,
       applicant?.collaborations,
     ],
   );

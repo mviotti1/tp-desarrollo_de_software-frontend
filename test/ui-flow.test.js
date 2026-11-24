@@ -186,6 +186,31 @@ afterEach(() => {
   );
 });
 
+// Como el backend: las colaboraciones traen proyecto, perfil y colaboradora con sus nombres.
+function withNames(item) {
+  const project = projects.find((p) => p._id === item.id_proyecto);
+  const profile = profiles.find((p) => p._id === item.id_perfil);
+  const person = simulatedCollaborators.find(
+    (p) => p._id === item.id_colaboradora,
+  );
+  return {
+    ...item,
+    ...(project && {
+      proyecto: {
+        _id: project._id,
+        titulo: project.titulo,
+        finalizado: project.finalizado,
+      },
+    }),
+    ...(profile && {
+      perfil: { _id: profile._id, descripcion: profile.descripcion },
+    }),
+    ...(person && {
+      colaboradora: { _id: person._id, nombreFantasia: person.nombreFantasia },
+    }),
+  };
+}
+
 function setup(rol, path, beforeResponse) {
   calls = [];
   messages = [];
@@ -297,12 +322,15 @@ function setup(rol, path, beforeResponse) {
         throw Object.assign(new Error("Not found"), {
           response: { status: 404, data: { message: "No existe" } },
         });
-    } else if (config.url === "/colaboraciones") data = collaborations;
+    } else if (config.url === "/colaboraciones")
+      data = collaborations.map(withNames);
     else if (config.url.endsWith("/colaboraciones"))
-      data = collaborations.map((item) => ({
-        ...item,
-        id_colaboradora: item.anonima ? null : item.id_colaboradora,
-      }));
+      // Vista pública: una anónima llega sin id ni nombre de la colaboradora.
+      data = collaborations.map(withNames).map((item) =>
+        item.anonima
+          ? { ...item, id_colaboradora: null, colaboradora: null }
+          : item,
+      );
     else if (config.url === "/proyectos") data = projects;
     else if (config.url === "/perfiles") data = profiles;
     else if (config.url === "/habilidades") data = skillCatalog;
@@ -537,7 +565,12 @@ test("varios perfiles comparten una sola carga de la colaboradora", async () => 
       3,
     ),
   );
-  assert.equal(calls.filter((call) => call.url === "/colaboradoras").length, 1);
+  // La cuenta se carga una sola vez y por id; el listado de colaboradoras ya no se pide.
+  assert.equal(
+    calls.filter((call) => call.url === "/colaboradoras/c1").length,
+    1,
+  );
+  assert.equal(calls.filter((call) => call.url === "/colaboradoras").length, 0);
   // Una lectura para el detalle público y una para resolver las habilidades de la cuenta.
   assert.equal(calls.filter((call) => call.url === "/habilidades").length, 2);
 });
