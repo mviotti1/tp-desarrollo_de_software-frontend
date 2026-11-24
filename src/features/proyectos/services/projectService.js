@@ -1,5 +1,6 @@
 import { httpClient } from "../../../shared/api/httpClient.js";
-import { getOrganizations } from "../../colectivos/collectiveService.js";
+import { getAllPages } from "../../../shared/api/getAllPages.js";
+import { getOrganization } from "../../colectivos/collectiveService.js";
 import { adaptProjects } from "../adapters/projectAdapter.js";
 
 function readCollection({ data }) {
@@ -9,25 +10,72 @@ function readCollection({ data }) {
   return data.data;
 }
 
-export async function getProjects(signal) {
-  const responses = await Promise.all(
-    ["/proyectos", "/perfiles", "/habilidades"].map((path) =>
-      httpClient.get(path, { signal }),
+// Los proyectos ya traen sus perfiles completos (populate del backend).
+const includedProfiles = (projects) =>
+  projects.flatMap((project) =>
+    (project.perfilesRequeridos || []).filter(
+      (profile) => typeof profile === "object" && profile !== null,
     ),
   );
-  const [projects, profiles, skills] = responses.map(readCollection);
-  const organizations = await getOrganizations(signal);
-  return adaptProjects(projects, organizations, profiles, skills);
+
+/*
+Una página del catálogo público: proyectos en curso con alguna búsqueda abierta. El backend
+filtra (abiertos, compatibles, q) y pagina; cada proyecto trae sus perfiles y el nombre de la
+organización, así que no hace falta bajar /perfiles ni todas las páginas de /colectivos.
+*/
+export async function getProjectPage({
+  q = "",
+  compatible = false,
+  page = 1,
+  limit = 9,
+  signal,
+} = {}) {
+  const text = q.trim();
+  const [response, skills] = await Promise.all([
+    httpClient.get("/proyectos", {
+      signal,
+      requiresAuth: compatible || undefined,
+      params: {
+        abiertos: true,
+        page,
+        limit,
+        ...(text ? { q: text } : {}),
+        ...(compatible ? { compatibles: true } : {}),
+      },
+    }),
+    httpClient.get("/habilidades", { signal }).then(readCollection),
+  ]);
+  const projects = readCollection(response);
+  const organizations = projects
+    .map((project) => project.colectivo)
+    .filter(Boolean);
+  return {
+    items: adaptProjects(
+      projects,
+      organizations,
+      includedProfiles(projects),
+      skills,
+    ),
+    total: response.data.total ?? projects.length,
+    totalPages: response.data.totalPages ?? 1,
+  };
 }
 
-export async function getProjectCatalog({ compatible = false, signal } = {}) {
-  const projects = await getProjects(signal);
-  if (!compatible) return projects;
-  const { data } = await httpClient.get("/proyectos", {
-    signal,
-    requiresAuth: true,
-    params: { compatibles: true },
-  });
-  const ids = new Set(data.data.map((item) => item._id));
-  return projects.filter((item) => ids.has(item.id));
+// Proyectos de una organización: el backend ya los devuelve con sus perfiles completos,
+// así que no hace falta bajar el catálogo entero ni todas las páginas de colectivos.
+// Son solo los propios, así que la búsqueda por texto se hace en el navegador.
+export async function getOrganizationProjects(organizationId, signal) {
+  const [projects, skills, organization] = await Promise.all([
+    getAllPages(`/colectivos/${encodeURIComponent(organizationId)}/proyectos`, {
+      signal,
+    }),
+    httpClient.get("/habilidades", { signal }).then(readCollection),
+    getOrganization(organizationId, signal),
+  ]);
+  return adaptProjects(
+    projects,
+    organization ? [organization] : [],
+    includedProfiles(projects),
+    skills,
+  );
 }

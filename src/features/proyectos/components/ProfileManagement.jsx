@@ -13,7 +13,6 @@ export function ProfileManagement({
   owner,
   applicant,
   onChanged,
-  sharedProfileIds = [],
 }) {
   const [confirmation, setConfirmation] = useState(null);
   const {
@@ -29,7 +28,6 @@ export function ProfileManagement({
     profiles,
     skills,
     onChanged,
-    sharedProfileIds,
   });
   const editor = editing && (
     <div className="profile-inline-editor">
@@ -42,7 +40,7 @@ export function ProfileManagement({
         </>
       ) : (
         <ProfileForm
-          key={editing._id || editing.source?._id || "nuevo"}
+          key={editing._id || "nuevo"}
           initialValue={initialValue}
           skills={skills}
           onSubmit={submit}
@@ -88,10 +86,7 @@ export function ProfileManagement({
             owner={owner}
             applicant={applicant}
             pending={action.pending}
-            shared={sharedProfileIds.includes(String(profile._id))}
             onEdit={() => setEditing(profile)}
-            onCopy={() => setEditing({ source: profile })}
-            onDetach={() => setConfirmation({ type: "detach", profile })}
             onDelete={() => setConfirmation({ type: "delete", profile })}
           >
             {editing?._id === profile._id && editor}
@@ -105,11 +100,7 @@ export function ProfileManagement({
       )}
       <ConfirmDialog
         open={Boolean(confirmation)}
-        title={
-          confirmation?.type === "delete"
-            ? "¿Eliminar este perfil?"
-            : "¿Desvincular este perfil?"
-        }
+        title="¿Eliminar este perfil?"
         pending={action.pending}
         error={action.error}
         onCancel={() => setConfirmation(null)}
@@ -119,9 +110,8 @@ export function ProfileManagement({
       >
         <p>{confirmation?.profile.descripcion}</p>
         <p>
-          {confirmation?.type === "delete"
-            ? "El perfil dejará de estar disponible. Esta acción no se puede deshacer desde la aplicación."
-            : "Se quitará este perfil del proyecto. No se borrarán perfiles de otros proyectos."}
+          El perfil dejará de estar disponible en el proyecto y su búsqueda se
+          cierra. Esta acción no se puede deshacer desde la aplicación.
         </p>
       </ConfirmDialog>
     </section>

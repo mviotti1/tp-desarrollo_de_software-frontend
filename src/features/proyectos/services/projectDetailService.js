@@ -1,47 +1,26 @@
 import { httpClient } from "../../../shared/api/httpClient.js";
-import { getOrganizations } from "../../colectivos/collectiveService.js";
-
-export async function getProfileCatalog(signal) {
-  return (await httpClient.get("/perfiles", { signal })).data.data;
-}
-
-async function getProjectContext(id, signal) {
-  const { data: catalog } = await httpClient.get("/proyectos", { signal });
-  const project = catalog.data.find((item) => item._id === id);
-  if (!project)
-    throw new Error("Este proyecto no existe o ya no está disponible.");
-  const usage = new Map();
-  for (const item of catalog.data) {
-    for (const value of new Set(
-      (item.perfilesRequeridos || []).map((value) =>
-        String(value?._id || value),
-      ),
-    ))
-      usage.set(value, (usage.get(value) || 0) + 1);
-  }
-  return {
-    project,
-    sharedProfileIds: [...usage]
-      .filter(([, count]) => count > 1)
-      .map(([profileId]) => profileId),
-  };
-}
+import { getOrganization as getOrganizationById } from "../../colectivos/collectiveService.js";
 
 export async function getProjectById(id, signal) {
-  return (await getProjectContext(id, signal)).project;
-}
-
-function findOrganization(project, organizations) {
-  return organizations.find(
-    (item) =>
-      String(item._id) ===
-      String(project.id_colectivo?._id || project.id_colectivo),
-  );
+  try {
+    const { data } = await httpClient.get(
+      `/proyectos/${encodeURIComponent(id)}`,
+      { signal },
+    );
+    return data.data;
+  } catch (error) {
+    if (error.response?.status === 404)
+      throw new Error("Este proyecto no existe o ya no está disponible.");
+    throw error;
+  }
 }
 
 async function getOrganization(project, signal) {
   try {
-    return findOrganization(project, await getOrganizations(signal)) || null;
+    return await getOrganizationById(
+      String(project.id_colectivo?._id || project.id_colectivo),
+      signal,
+    );
   } catch (error) {
     if (signal?.aborted) throw error;
     // El nombre complementa el detalle; un fallo de este catálogo no oculta el proyecto.
@@ -59,7 +38,7 @@ export async function getProjectHistory(id, signal) {
 }
 
 export async function getProjectDetail(id, signal) {
-  const { project, sharedProfileIds } = await getProjectContext(id, signal);
+  const project = await getProjectById(id, signal);
   const [responses, organization] = await Promise.all([
     Promise.all(
       [
@@ -73,7 +52,6 @@ export async function getProjectDetail(id, signal) {
   ]);
   return {
     project,
-    sharedProfileIds,
     organization,
     profiles: responses[0].data.data,
     collaborations: responses[1].data.data,
@@ -118,12 +96,6 @@ export async function associateProfile(projectId, profileId) {
   return httpClient.put(
     `/proyectos/${projectId}/perfiles/${profileId}`,
     {},
-    privateOptions,
-  );
-}
-export async function detachProfile(projectId, profileId) {
-  return httpClient.delete(
-    `/proyectos/${projectId}/perfiles/${profileId}`,
     privateOptions,
   );
 }

@@ -44,36 +44,21 @@ afterEach(() => {
   clearSession();
 });
 
-test("bandeja de postulaciones consulta solo perfiles vigentes de proyectos propios y recorre páginas", async () => {
+test("bandeja de postulaciones pide las pendientes del colectivo y las agrupa por perfil", async () => {
   signIn();
   const paths = [];
   httpClient.defaults.adapter = async (config) => {
     paths.push(config.url);
-    if (config.url === "/proyectos")
-      return respond(config, [
-        {
-          _id: "p1",
-          id_colectivo: "owner-1",
-          titulo: "Proyecto propio",
-          perfilesRequeridos: ["f1", "eliminado"],
-        },
-        {
-          _id: "ajeno",
-          id_colectivo: "otra-organizacion",
-          perfilesRequeridos: ["f1"],
-        },
-      ]);
-    if (config.url === "/perfiles")
-      return respond(config, [{ _id: "f1", descripcion: "Tester" }]);
-    assert.equal(config.url, "/proyectos/p1/perfiles/f1/postulaciones");
+    assert.equal(config.url, "/colectivos/owner-1/postulaciones");
+    assert.equal(config.params.estado, "pendiente");
     assert.equal(config.requiresAuth, true);
-    return respond(
-      config,
-      config.params.page === 1
-        ? [{ estado: "pendiente" }, { estado: "aceptada" }]
-        : [{ estado: "pendiente" }],
-      { totalPages: 2 },
-    );
+    const pendiente = (id) => ({
+      _id: id,
+      estado: "pendiente",
+      proyecto: { _id: "p1", titulo: "Proyecto propio" },
+      perfil: { _id: "f1", descripcion: "Tester" },
+    });
+    return respond(config, [pendiente("a1"), pendiente("a2")], { totalPages: 1 });
   };
   const groups = await getPendingApplications({ id: "owner-1" });
   assert.deepEqual(groups, [
@@ -85,14 +70,8 @@ test("bandeja de postulaciones consulta solo perfiles vigentes de proyectos prop
       count: 2,
     },
   ]);
-  assert.equal(
-    paths.filter((path) => path.endsWith("postulaciones")).length,
-    2,
-  );
-  assert.equal(
-    paths.some((path) => path.includes("eliminado") || path.includes("ajeno")),
-    false,
-  );
+  // Un solo pedido: ni el catálogo de proyectos ni uno por perfil.
+  assert.deepEqual(paths, ["/colectivos/owner-1/postulaciones"]);
 });
 
 test("mensajes pagina con Bearer sin enviar la identidad del dueño", async () => {

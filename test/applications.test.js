@@ -59,15 +59,17 @@ test("busca el perfil por ID de sesión y no toma habilidades de otra colaborado
   httpClient.defaults.adapter = async (config) =>
     config.url === "/colaboraciones"
       ? response(config, [])
-      : config.url === "/colaboradoras"
-        ? response(config, [
-            { _id: "other", habilidades: ["python"] },
-            { _id: "person-1", habilidades: ["react"] },
-          ])
-        : response(config, [
-            { _id: "python", codigo: "Python" },
-            { _id: "react", codigo: "React" },
-          ]);
+      : config.url === "/colaboradoras/person-1"
+        ? response(config, { _id: "person-1", habilidades: ["react"] })
+        : config.url === "/colaboradoras"
+          ? response(config, [
+              { _id: "other", habilidades: ["python"] },
+              { _id: "person-1", habilidades: ["react"] },
+            ])
+          : response(config, [
+              { _id: "python", codigo: "Python" },
+              { _id: "react", codigo: "React" },
+            ]);
   const result = await getApplicant({ id: "person-1" });
   assert.deepEqual(
     result.skills.map((item) => item.codigo),

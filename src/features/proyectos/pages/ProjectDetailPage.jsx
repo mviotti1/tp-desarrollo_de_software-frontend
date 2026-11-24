@@ -44,7 +44,6 @@ export function ProjectDetailPage() {
     collaborations,
     logs,
     organization,
-    sharedProfileIds,
   } = resource.data;
   const owner =
     session?.rol === "colectivo" &&
@@ -126,7 +125,6 @@ export function ProjectDetailPage() {
             session={session}
             owner={owner}
             applicant={applicant}
-            sharedProfileIds={sharedProfileIds}
             onChanged={resource.reload}
           />
           {owner && !project.finalizado && (

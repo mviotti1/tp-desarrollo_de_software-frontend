@@ -80,7 +80,7 @@ Monta React en el elemento `root` de `index.html`. Envuelve la aplicación con e
 | Archivo | Qué dibuja o devuelve | Quién lo utiliza / acción asociada |
 | --- | --- | --- |
 | `src/shared/components/FormField.jsx` | `FormField`: label enlazado al control, input o contenido hijo, ayuda/error y atributos accesibles. `PasswordField`: input de contraseña con estado visible/oculto. | Formularios de login, registro, mensajes, perfiles y avances. El botón del ojo solo cambia la visualización; no envía ni cambia la contraseña. |
-| `src/shared/components/SelectInput.jsx` | Selector estilizado Radix con trigger, opciones en portal, valor, estados required/disabled, nombre para FormData y error de validación. | Tipo de organización, provincia/localidad, perfil existente, modalidad, destinataria. La selección comunica un valor al formulario; el selector no hace HTTP. |
+| `src/shared/components/SelectInput.jsx` | Selector estilizado Radix con trigger, opciones en portal, valor, estados required/disabled, nombre para FormData y error de validación. | Tipo de organización, provincia/localidad, modalidad, destinataria. La selección comunica un valor al formulario; el selector no hace HTTP. |
 | `src/shared/components/ConfirmDialog.jsx` | Diálogo nativo con título, explicación, Cancelar y Confirmar; pending/error, foco inicial en Cancelar y Escape. | Decisiones de postulación, baja, eliminación/desasociación y cierre de proyecto. La operación concreta llega por `onConfirm`; el componente no conoce el endpoint. |
 | `src/shared/components/ResourceFeedback.jsx` | Cargando como status o error como alert con Volver a intentar. | Páginas que usan recursos. El botón ejecuta el callback de reintento que le pasa el consumidor. |
 | `src/shared/components/Pagination.jsx` | Rango de resultados y botones Anterior/Siguiente del paginado local. Relaciona botones con resultados y enfoca/desplaza el contenedor al cambiar página. | Catálogo de proyectos y directorio de colaboradoras. Mensajes, avisos y postulaciones tienen sus barras de paginación en la propia feature. |
@@ -150,7 +150,7 @@ Dibuja la portada: presentación, enlaces para explorar/sumarse, ilustración, b
 | Archivo | Qué dibuja o prepara | Botones y efectos |
 | --- | --- | --- |
 | `src/features/proyectos/components/ProjectCard.jsx` | Tarjeta de catálogo/portada: símbolo/color, estado de búsqueda, organización, título, descripción, skills y cantidad de perfiles abiertos. | Enlace real que cubre la tarjeta y abre el detalle. Recibe un proyecto adaptado; no carga datos ni escribe en API. |
-| `src/features/proyectos/components/ProfileManagement.jsx` | Bloque del dueño: agregar/editar perfil, lista de perfiles asociados, selector de existentes y confirmaciones. | Agregar/Editar abre ProfileForm; Desasociar quita relación; Eliminar elimina el perfil compartido; Asociar utiliza el catálogo. Las operaciones se delegan al hook. |
+| `src/features/proyectos/components/ProfileManagement.jsx` | Bloque del dueño: agregar/editar perfil, lista de perfiles asociados y confirmaciones. | Agregar/Editar abre ProfileForm; Desasociar quita relación; Eliminar elimina el perfil del proyecto (cada perfil pertenece a un solo proyecto). Las operaciones se delegan al hook. |
 | `src/features/proyectos/components/ProjectProgress.jsx` | Porcentaje acumulado, barra, explicación, enlaces válidos HTTP/HTTPS e historial ordenado. `preview` limita registros a tres y enlaza a historial completo. | Dueño puede Registrar, Editar o Eliminar avance mediante LogForm/ConfirmDialog. Visitante/persona solo consulta. No suma los porcentajes históricos. |
 | `src/features/proyectos/components/LogForm.jsx` | Formulario de porcentaje, fecha, hitos y enlaces de sistema/repositorio, con Guardar/Cancelar. | Convierte valores en DTO de logro, valida 0–100 y llama `onSubmit`. No decide si es POST/PATCH ni hace HTTP. |
 
@@ -170,7 +170,7 @@ Dibuja la portada: presentación, enlaces para explorar/sumarse, ilustración, b
 
 | Archivo | Qué solicita y qué devuelve |
 | --- | --- |
-| `src/features/proyectos/services/projectService.js` | `getProjects`: GET proyectos/perfiles/habilidades y catálogo completo de colectivos; devuelve tarjetas adaptadas. `getProjectCatalog`: si se piden compatibles agrega GET `/proyectos?compatibles=true` autenticado y cruza sus IDs con las tarjetas. La búsqueda textual de UI no es un parámetro que este backend filtre. |
+| `src/features/proyectos/services/projectService.js` | `getProjectPage`: una página de GET `/proyectos?abiertos=true` con `q`, `compatibles`, `page` y `limit`; cada proyecto trae sus perfiles y el nombre de la organización, así que solo suma `/habilidades`. `getOrganizationProjects`: todas las páginas de GET `/colectivos/:id/proyectos` para "Proyectos de nuestra organización". |
 | `src/features/proyectos/services/createProjectService.js` | `getProjectSkills` GET habilidades; `saveNewProfile` POST perfiles; `saveNewProject` POST proyectos. Comprueba respuesta e ID confirmado. Lo llama useCreateProject; no guarda selección visual. |
 | `src/features/proyectos/services/projectDetailService.js` | Compone consultas y concentra escrituras del detalle. Las funciones se detallan en la tabla siguiente porque este archivo cubre varias acciones distintas. |
 
@@ -178,13 +178,13 @@ Funciones de `projectDetailService.js`:
 
 | Función | Acción / endpoint |
 | --- | --- |
-| `getProjectById` | GET `/proyectos` y búsqueda del ID en el array: no inventa un GET individual que la API no tiene. |
+| `getProjectById` | GET `/proyectos/:id`; un 404 se muestra como proyecto inexistente o no disponible. |
 | `getProfileCatalog` | GET `/perfiles`, para crear/elegir/asociar perfiles. |
 | `getProjectDetail` | Proyecto más GET `/proyectos/:id/perfiles`, `/colaboraciones`, `/logros`, GET habilidades y nombre del colectivo. Devuelve un objeto con todas esas partes. |
 | `getProjectHistory` | Proyecto más logros y nombre del colectivo; evita pedir el resto del detalle. Un fallo del catálogo opcional de nombres no debe ocultar el proyecto. |
 | `closeProject` | PATCH `/proyectos/:id` con `{ finalizado: true }`. No edita título o descripción. |
 | `saveProfile` | Con ID: PATCH `/perfiles/:id`. Sin ID: POST `/perfiles` y PUT para asociarlo al proyecto; conserva información del perfil creado si falla la asociación. |
-| `associateProfile` | PUT `/proyectos/:projectId/perfiles/:profileId`; reutiliza un perfil existente. |
+| `associateProfile` | PUT `/proyectos/:projectId/perfiles/:profileId`; asocia al proyecto un perfil recién creado (o reintenta si la asociación falló). |
 | `detachProfile` | DELETE de esa relación anidada; conserva el perfil en catálogo. |
 | `deleteProfile` | DELETE `/perfiles/:id`; elimina el perfil compartido, no solo la selección local. |
 | `saveLog` | POST `/proyectos/:id/logros` al crear o PATCH `/proyectos/:id/logros/:logId` al editar. |
@@ -245,7 +245,7 @@ Funciones de `projectDetailService.js`:
 
 | Archivo | Qué dibuja o solicita | Uso desde la web |
 | --- | --- | --- |
-| `src/features/colaboradoras/CollaboratorsPage.jsx` | Directorio privado con búsqueda, selector de perfil compatible, contador, tarjetas, enlaces de perfil/contacto y paginado local. | `q` filtra alias/presentación/skills localmente; `id_perfil` se envía al backend; `page` pagina. Al cambiar filtro vuelve al inicio del listado. |
+| `src/features/colaboradoras/CollaboratorsPage.jsx` | Directorio de la organización: colaboradoras compatibles con sus búsquedas abiertas, con qué búsqueda encaja cada una, filtro por búsqueda propia, contador, enlaces de perfil/contacto y paginado local. | `q` filtra alias/presentación/skills/búsqueda localmente; `id_perfil` se envía al backend junto con `compatibles=true`; `page` pagina. Al cambiar filtro vuelve al inicio del listado. |
 | `src/features/colaboradoras/CollaboratorDetailPage.jsx` | Perfil de una persona por ID: alias, presentación, habilidades, contacto permitido o explicación de acceso limitado. | Ver perfil desde directorio/proyecto. Colectivo puede iniciar mensaje según preferencia. Muestra solo los contactos devueltos por backend; no deduce campos privados. |
 | `src/features/colaboradoras/collaboratorService.js` | `getCollaborators(profileId)`: GET privado personas, opcional `id_perfil`, más skills y perfiles. `getCollaboratorAccount(id)`: personas+skills y búsqueda de la cuenta propia. | Directorio, detalle de persona y Mi perfil. La API no ofrece GET individual, por eso se localiza dentro de la colección recibida. |
 
@@ -255,7 +255,7 @@ Esta feature reutiliza estilos comunes de tarjetas/espacio de trabajo; no tiene 
 
 ### `src/features/colectivos/collectiveService.js`
 
-`getOrganizations` consulta `/colectivos?page=1&limit=50` y recorre las páginas restantes según `totalPages`. Devuelve el catálogo completo. Lo usan tarjetas de proyectos, detalle/historial, cuenta propia de organización y nombres de remitentes. Evita que solo aparezcan nombres de la primera página. El registro de colectivos está en registrationService, no acá.
+`getOrganization` consulta GET `/colectivos/:id` y devuelve null si no existe. Lo usan el detalle/historial del proyecto y la cuenta propia de la organización. Los nombres de organizaciones en el catálogo y en los mensajes ya vienen en esas respuestas. El registro de colectivos está en registrationService, no acá.
 
 ## `src/features/mensajes/`: contacto interno
 
@@ -300,7 +300,7 @@ Estos archivos se ejecutan con `npm test`. No dibujan UI de producción. Usan No
 | `test/project-detail.test.js` | Composición de endpoints existentes, historial reducido a lo necesario, catálogo opcional de nombres, asociación parcial, gestión/cierre y logros. |
 | `test/projects.test.js` | Abiertas/vencidas, proyecto finalizado sin reclutamiento y skills de perfiles abiertos. |
 | `test/skills.test.js` | POST de skill con título/descripción, código confirmado, respuesta incompleta y duplicados. |
-| `test/ui-flow.test.js` | Interacción de postular/aceptar/baja/cancelación, rutas por rol, tarjeta con teclado, creación, perfil existente, nueva skill, paginado, límites del panel, selector obligatorio y avances. |
+| `test/ui-flow.test.js` | Interacción de postular/aceptar/baja/cancelación, rutas por rol, tarjeta con teclado, creación de perfiles propios, paginado, límites del panel, selector obligatorio y avances. |
 
 ## `docs/`: qué responde cada documento
 
@@ -407,7 +407,7 @@ Al aceptar, el backend controla habilidades/cupo y crea la colaboración. La per
 
 ```text
 Desde perfil buscado: Buscar compatibles → /colaboradoras?id_perfil=...
-CollaboratorsPage → getCollaborators → GET /colaboradoras?id_perfil=...
+CollaboratorsPage → getCompatibleCollaborators → GET /colaboradoras?compatibles=true[&id_perfil=...] (todas las páginas) + GET /colectivos/:id/proyectos para las opciones del filtro
   + q local + page local → tarjetas
 Ver perfil → CollaboratorDetailPage → datos permitidos
 Contactar → /mensajes?destinataria=... → MessagesPage
@@ -480,22 +480,20 @@ Este apartado actualiza los recorridos anteriores: la colaboradora ya no tiene s
 | `src/shared/components/SearchableSelect.jsx` | Autocomplete MUI: integra búsqueda y selección en un campo. Filtra en tiempo real, permite teclado y solo entrega el ID de una opción válida. Escribir texto no crea una localidad. El registro lo usa con el catálogo recibido. |
 | `src/features/mensajes/ReceivedMessages.jsx` | Dibuja mensajes completos recibidos dentro de Avisos de la colaboradora. Usa useMessages y filtros de URL; muestra organización y contenido. No implementa chat ni confirmación de lectura de mensajes. |
 | `src/features/notificaciones/SystemNotices.jsx` | Dibuja novedades del sistema, búsqueda y filtro de lectura. Marcar leído llama al hook y al PATCH de notificaciones existente. Leer mensajes abre el otro panel y limpia filtros de contexto. |
-| `src/features/postulaciones/services/pendingApplicationsService.js` | Consulta proyectos de la organización, perfiles vigentes y todas las páginas de postulaciones por perfil. Devuelve grupos con pendientes y enlaces; no crea notificaciones. |
+| `src/features/postulaciones/services/pendingApplicationsService.js` | Consulta GET `/colectivos/:id/postulaciones?estado=pendiente` (cada postulación con su proyecto y perfil) y las agrupa por perfil. Devuelve grupos con pendientes y enlaces; no crea notificaciones. |
 | `src/features/postulaciones/components/PendingApplicationsInbox.jsx` | Panel Postulaciones dentro de Avisos de organización. Muestra pendientes por proyecto/perfil y enlace a su revisión. La carga se ejecuta al montar ese panel. |
 | `src/features/proyectos/components/ProjectApplications.jsx` | Sección compacta de postulaciones recibidas, ubicada arriba de los perfiles. El query `perfil` y el ancla `solicitudes` abren la búsqueda correspondiente y llevan el foco al panel de revisión. Compone ApplicationsManager, que mantiene aceptar/rechazar. |
 | `src/features/proyectos/services/projectTeamService.js` | Compone el equipo con fuentes públicas o privadas según sesión. Oculta identidad anónima a visitantes y terceros; permite al propietario consultar sus colaboraciones. Reutiliza datos de applicant para la persona autenticada. |
 | `src/features/proyectos/hooks/useProjectTeam.js` | Coordina carga del equipo, selección para baja, confirmación, errores y recarga posterior. Llama al servicio existente de baja; no dibuja tarjetas. |
 | `src/features/proyectos/components/ProjectTeam.jsx` | Tarjetas del equipo al comienzo del proyecto, perfil ocupado, anonimato y acciones autorizadas. La organización puede desvincular; una persona puede salir de su propia colaboración. Si un registro antiguo no trae perfil se muestra Perfil no informado. |
 | `src/features/proyectos/components/ProjectProfileCard.jsx` | Tarjeta compacta por búsqueda: nombre, horas, modalidad, skills y detalles desplegables. Integra postulación o acciones de propietario: editar, desvincular y buscar compatibles. Bloquea edición/eliminación de perfiles antiguos compartidos y ofrece crear versión propia. |
-| `src/features/perfiles/profileTemplate.js` | Adaptación pura que convierte un perfil existente en datos para crear una copia. Usa lista explícita de campos y excluye IDs y referencias al proyecto original. |
 
 ### Cadena de interacciones nuevas
 
 - Localidad: escribir → SearchableSelect filtra opciones → seleccionar guarda ID → useRegistration valida y registrationService envía el registro. No se envía texto libre como ID.
 - Avisos de persona: NotificationsPage monta ReceivedMessages o SystemNotices según `tipo`; cada panel carga su información al ser seleccionado.
-- Pendientes de organización: PendingApplicationsInbox → pendingApplicationsService → GET de sus búsquedas y postulaciones → enlace al proyecto → ProjectApplications → ApplicationsManager → PATCH aceptar/rechazar, previa confirmación.
+- Pendientes de organización: PendingApplicationsInbox → pendingApplicationsService → GET /colectivos/:id/postulaciones?estado=pendiente → enlace al proyecto → ProjectApplications → ApplicationsManager → PATCH aceptar/rechazar, previa confirmación.
 - Equipo: ProjectTeam → useProjectTeam → removeCollaboration → DELETE existente → recarga del proyecto y equipo.
-- Perfil nuevo usando modelo: selector de modelo → profileTemplate → POST de perfil nuevo → asociación al proyecto. No se reutiliza el ID del modelo.
 - Fallo de asociación tras crear perfil: el hook conserva su ID y formulario; Guardar perfil reintenta asociarlo sin repetir el POST de creación.
 
 ### Alcance y limitaciones

@@ -23,9 +23,8 @@ Revisión del 15/11/2026 sobre la API existente. No se modifica el backend.
 
 ## Proyectos y perfiles
 
-- Crear proyecto permite alternar entre perfil nuevo y perfil existente antes
-  de publicar. El segundo caso selecciona IDs locales y solo hace POST /proyectos;
-  no duplica perfiles mediante POST /perfiles.
+- Crear proyecto solo permite crear perfiles propios antes de publicar. Cada
+  perfil pertenece a un único proyecto: no hay selección de perfiles existentes.
 - La selección admite varios perfiles y permite quitar uno sin DELETE. Un perfil
   recién creado también se agrega al catálogo local para poder recuperarlo sin
   recargar ni perder el borrador. Los perfiles compartidos explican el alcance de

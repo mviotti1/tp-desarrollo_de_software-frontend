@@ -6,6 +6,7 @@ export function usePanel(session) {
   const [projects, setProjects] = useState({
     loading: true,
     data: [],
+    total: 0,
     error: "",
   });
   const [notifications, setNotifications] = useState({
@@ -17,16 +18,21 @@ export function usePanel(session) {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    setProjects({ loading: true, data: [], error: "" });
+    setProjects({ loading: true, data: [], total: 0, error: "" });
     setNotifications({ loading: true, data: [], total: 0, error: "" });
     getPanelProjects(session, controller.signal)
-      .then((data) => {
+      .then(({ data, total }) => {
         if (!controller.signal.aborted)
-          setProjects({ loading: false, data, error: "" });
+          setProjects({ loading: false, data, total, error: "" });
       })
       .catch((error) => {
         if (!controller.signal.aborted)
-          setProjects({ loading: false, data: [], error: apiError(error) });
+          setProjects({
+            loading: false,
+            data: [],
+            total: 0,
+            error: apiError(error),
+          });
       });
     getNotifications(controller.signal)
       .then((result) => {

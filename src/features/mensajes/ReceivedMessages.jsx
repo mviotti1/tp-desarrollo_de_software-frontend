@@ -5,24 +5,21 @@ import { FormField } from "../../shared/components/FormField.jsx";
 import { ResourceFeedback } from "../../shared/components/ResourceFeedback.jsx";
 import { PagePagination } from "../../shared/components/PagePagination.jsx";
 import { useMessages } from "./useMessages.js";
+import { useDebouncedValue } from "../../shared/hooks/useDebouncedValue.js";
 
 export function ReceivedMessages({ session }) {
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, Number(params.get("mensajesPage")) || 1);
   const search = params.get("q") || "";
-  const { messages, contacts, retry } = useMessages(session, page);
-  const names = new Map(
-    contacts.data.map((item) => [String(item.id), item.name]),
-  );
-  const filtered = messages.data.filter((item) =>
-    `${names.get(String(item.id_colectivo?._id || item.id_colectivo)) || ""} ${item.contenido}`
-      .toLocaleLowerCase("es")
-      .includes(search.toLocaleLowerCase("es").trim()),
-  );
+  // El backend busca en todos los mensajes (contenido y nombre de la organización).
+  const text = useDebouncedValue(search);
+  const { messages, retry } = useMessages(session, page, text);
+  const filtered = messages.data;
   function update(key, value) {
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
+        if (key === "q") next.delete("mensajesPage");
         value ? next.set(key, value) : next.delete(key);
         return next;
       },
@@ -37,7 +34,7 @@ export function ReceivedMessages({ session }) {
         organizaciones.
       </p>
       <FormField
-        label="Buscar mensajes en esta página"
+        label="Buscar en tus mensajes"
         type="search"
         value={search}
         onChange={(event) => update("q", event.target.value)}
@@ -49,18 +46,12 @@ export function ReceivedMessages({ session }) {
         error={messages.error}
         onRetry={retry}
       />
-      {contacts.error && (
-        <p role="status">
-          No pudimos cargar los nombres de las organizaciones. El contenido de
-          los mensajes sigue disponible.
-        </p>
-      )}
       {!messages.loading && !messages.error && (
         <>
           {!filtered.length && (
             <p role="status">
-              {search
-                ? "No hay mensajes que coincidan en esta página."
+              {text.trim()
+                ? "No encontramos mensajes con esa búsqueda."
                 : "Todavía no recibiste mensajes en esta página."}
             </p>
           )}
@@ -74,9 +65,7 @@ export function ReceivedMessages({ session }) {
                 <Chip label="Mensaje" size="small" />
                 <h3>
                   De:{" "}
-                  {names.get(
-                    String(message.id_colectivo?._id || message.id_colectivo),
-                  ) || "Organización"}
+                  {message.colectivo?.nombre || "Organización"}
                 </h3>
                 <p className="message-full-content">{message.contenido}</p>
               </Card>

@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { useAction } from "../../../shared/hooks/useAction.js";
 import { profileToEditor } from "../../perfiles/profileEditor.js";
-import { profileTemplate } from "../../perfiles/profileTemplate.js";
 import {
   associateProfile,
   deleteProfile,
-  detachProfile,
   saveProfile,
 } from "../services/projectDetailService.js";
 
@@ -14,25 +12,13 @@ export function useProfileManagement({
   profiles,
   skills,
   onChanged,
-  sharedProfileIds = [],
 }) {
   const [editing, setEditing] = useState(null);
   const action = useAction();
   let initialValue;
   let editingError = "";
-  if (editing?.source) {
-    try {
-      initialValue = profileTemplate(editing.source, skills);
-    } catch (error) {
-      editingError = error.message;
-    }
-  }
   if (editing?._id) {
     try {
-      if (sharedProfileIds.includes(String(editing._id)))
-        throw new Error(
-          "Este perfil antiguo está compartido con otros proyectos. Su edición necesita separar esos registros en el backend para no alterar los otros proyectos.",
-        );
       initialValue = profileToEditor(editing, skills);
     } catch (error) {
       editingError = error.message;
@@ -61,22 +47,9 @@ export function useProfileManagement({
     }
   }
   async function confirm(confirmation) {
-    if (
-      confirmation.type === "delete" &&
-      sharedProfileIds.includes(String(confirmation.profile._id))
-    )
-      return false;
+    // Cada perfil es de un solo proyecto: desvincularlo lo dejaría suelto, así que solo se elimina.
     const success = await action.run(() =>
-      confirmation.type === "delete"
-        ? deleteProfile(confirmation.profile._id)
-        : detachProfile(projectId, confirmation.profile._id),
-    );
-    if (success) onChanged();
-    return success;
-  }
-  async function associate(profileId) {
-    const success = await action.run(() =>
-      associateProfile(projectId, profileId),
+      deleteProfile(confirmation.profile._id),
     );
     if (success) onChanged();
     return success;
@@ -89,6 +62,5 @@ export function useProfileManagement({
     action,
     submit,
     confirm,
-    associate,
   };
 }

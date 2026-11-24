@@ -87,7 +87,7 @@ export function MySpacePage() {
           {!projects.loading && !projects.error && (
             <p className="muted-copy">
               Mostrando {Math.min(3, projects.data.length)} de{" "}
-              {projects.data.length} proyectos.
+              {projects.total} proyectos.
             </p>
           )}
           <Link

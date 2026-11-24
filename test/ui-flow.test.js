@@ -35,9 +35,20 @@ const initialProfile = {
   habilidadesRequeridas: ["s1"],
   habilidadesOpcionales: [],
   estadoPostulaciones: "abiertas",
+  busquedaAbierta: true,
   tipoCompromiso: { tipo: "horas_semanales", horas: 4 },
   modalidadColaboracion: "gratuita",
 };
+const simulatedOrganizations = [{ _id: "o1", nombre: "Organización comunidad" }];
+const simulatedCollaborators = [
+  {
+    _id: "c1",
+    nombreFantasia: "Colaboradora",
+    cuentaGit: "prueba",
+    habilidades: ["s1"],
+    aceptaNotificaciones: true,
+  },
+];
 const session = (rol) => ({
   token: `header.${Buffer.from(JSON.stringify({ sub: rol === "colectivo" ? "o1" : "c1", usuario: "cuenta-prueba", rol, exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url")}.signature`,
   rol,
@@ -176,6 +187,38 @@ afterEach(() => {
   );
 });
 
+const normalizeText = (text) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+// Como el backend: las colaboraciones traen proyecto, perfil y colaboradora con sus nombres.
+function withNames(item) {
+  const project = projects.find((p) => p._id === item.id_proyecto);
+  const profile = profiles.find((p) => p._id === item.id_perfil);
+  const person = simulatedCollaborators.find(
+    (p) => p._id === item.id_colaboradora,
+  );
+  return {
+    ...item,
+    ...(project && {
+      proyecto: {
+        _id: project._id,
+        titulo: project.titulo,
+        finalizado: project.finalizado,
+      },
+    }),
+    ...(profile && {
+      perfil: { _id: profile._id, descripcion: profile.descripcion },
+    }),
+    ...(person && {
+      colaboradora: { _id: person._id, nombreFantasia: person.nombreFantasia },
+    }),
+  };
+}
+
 function setup(rol, path, beforeResponse) {
   calls = [];
   messages = [];
@@ -204,10 +247,15 @@ function setup(rol, path, beforeResponse) {
       params: config.params,
     });
     let data;
+    // Los listados que el backend pagina: se cortan con page/limit al final.
+    let paginated = false;
+    let extra = {};
     if (config.method === "post" && config.url === "/perfiles") {
       const profile = {
         ...body,
         _id: "f2",
+        // Como el backend: el DTO dice si la búsqueda está abierta.
+        busquedaAbierta: body.estadoPostulaciones !== "cerradas",
         habilidadesRequeridas: body.habilidadesRequeridas.map(
           (code) => skillCatalog.find((item) => item.codigo === code)._id,
         ),
@@ -257,40 +305,170 @@ function setup(rol, path, beforeResponse) {
         (item) => item._id === config.url.split("/").at(-1),
       );
       collaborations = collaborations.filter((item) => item._id !== data._id);
-    } else if (config.url === "/colaboraciones") data = collaborations;
+    } else if (
+      config.method === "get" &&
+      /^\/colectivos\/[^/]+\/proyectos$/.test(config.url)
+    ) {
+      // Proyectos de una organización, con sus perfiles completos como los devuelve el backend.
+      const organizationId = config.url.split("/")[2];
+      data = projects
+        .filter((project) => project.id_colectivo === organizationId)
+        .map((project) => ({
+          ...project,
+          perfilesRequeridos: (project.perfilesRequeridos || [])
+            .map((id) => profiles.find((profile) => profile._id === id))
+            .filter(Boolean),
+        }));
+    } else if (
+      config.method === "get" &&
+      /^\/(proyectos|colectivos|colaboradoras)\/[^/]+$/.test(config.url)
+    ) {
+      // Detalle por id: mismos datos que los listados simulados, o 404.
+      const [, resource, id] = config.url.split("/");
+      const catalog = {
+        proyectos: projects,
+        colectivos: simulatedOrganizations,
+        colaboradoras: simulatedCollaborators,
+      }[resource];
+      data = catalog.find((item) => item._id === id);
+      if (!data)
+        throw Object.assign(new Error("Not found"), {
+          response: { status: 404, data: { message: "No existe" } },
+        });
+    } else if (config.url === "/colaboraciones")
+      data = collaborations.map(withNames);
     else if (config.url.endsWith("/colaboraciones"))
-      data = collaborations.map((item) => ({
-        ...item,
-        id_colaboradora: item.anonima ? null : item.id_colaboradora,
-      }));
-    else if (config.url === "/proyectos") data = projects;
+      // Vista pública: una anónima llega sin id ni nombre de la colaboradora.
+      data = collaborations.map(withNames).map((item) =>
+        item.anonima
+          ? { ...item, id_colaboradora: null, colaboradora: null }
+          : item,
+      );
+    else if (config.url === "/proyectos") {
+      // Como el backend: filtra (abiertos/compatibles, q) y trae perfiles y organización.
+      const text = normalizeText(config.params?.q || "");
+      data = projects
+        .filter(
+          (project) =>
+            !(config.params?.abiertos || config.params?.compatibles) ||
+            (!project.finalizado &&
+              project.perfilesRequeridos.some(
+                (id) =>
+                  profiles.find((profile) => profile._id === id)
+                    ?.estadoPostulaciones !== "cerradas",
+              )),
+        )
+        .filter(
+          (project) =>
+            !text ||
+            normalizeText(`${project.titulo} ${project.descripcion}`).includes(
+              text,
+            ),
+        )
+        .map((project) => {
+          const organization = simulatedOrganizations.find(
+            (item) => item._id === project.id_colectivo,
+          );
+          return {
+            ...project,
+            perfilesRequeridos: project.perfilesRequeridos
+              .map((id) => profiles.find((profile) => profile._id === id))
+              .filter(Boolean),
+            ...(organization && {
+              colectivo: { _id: organization._id, nombre: organization.nombre },
+            }),
+          };
+        });
+      paginated = true;
+    }
     else if (config.url === "/perfiles") data = profiles;
     else if (config.url === "/habilidades") data = skillCatalog;
-    else if (config.url === "/colectivos")
-      data = [{ _id: "o1", nombre: "Organización comunidad" }];
-    else if (config.url === "/colaboradoras")
-      data = [
-        {
-          _id: "c1",
-          nombreFantasia: "Colaboradora",
-          cuentaGit: "prueba",
-          habilidades: ["s1"],
-          aceptaNotificaciones: true,
-        },
-      ];
+    else if (config.url === "/colectivos") data = simulatedOrganizations;
+    else if (config.url === "/colaboradoras") {
+      // ?compatibles=true: como el backend, paginadas y cada una con su búsqueda compatible.
+      paginated = Boolean(config.params?.compatibles);
+      data = config.params?.compatibles
+        ? simulatedCollaborators.map((person) => ({
+            ...person,
+            perfilesCompatibles: [
+              {
+                proyecto: { _id: projects[0]._id, titulo: projects[0].titulo },
+                perfil: { _id: "f1", descripcion: initialProfile.descripcion },
+              },
+            ],
+          }))
+        : simulatedCollaborators;
+    }
+    else if (/^\/colectivos\/[^/]+\/postulaciones$/.test(config.url)) {
+      // Como el backend: las postulaciones de los proyectos propios, con proyecto y perfil.
+      const own = projects.filter((project) => project.id_colectivo === "o1");
+      data = applications
+        .filter(
+          (item) =>
+            own.some((project) => project._id === item.id_proyecto) &&
+            (!config.params?.estado || item.estado === config.params.estado),
+        )
+        .map((item) => {
+          const project = own.find((p) => p._id === item.id_proyecto);
+          const profile = profiles.find((p) => p._id === item.id_perfil);
+          return {
+            ...item,
+            proyecto: { _id: project._id, titulo: project.titulo },
+            perfil: profile ? { _id: profile._id, descripcion: profile.descripcion } : null,
+          };
+        });
+      paginated = true;
+    }
     else if (config.url.endsWith("/perfiles"))
       data = profiles.filter((profile) =>
         projects
           .find((project) => project._id === config.url.split("/")[2])
           ?.perfilesRequeridos.includes(profile._id),
       );
-    else if (config.url.endsWith("/postulaciones"))
+    else if (config.url.endsWith("/postulaciones")) {
+      const [, , projectId, , profileId] = config.url.split("/");
       data = applications.filter(
-        (item) =>
-          item.id_proyecto === config.url.split("/")[2] &&
-          item.id_perfil === config.url.split("/")[4],
+        (item) => item.id_proyecto === projectId && item.id_perfil === profileId,
       );
-    else if (config.url === "/mensajes") data = messages;
+      // Como el backend: el cupo del perfil, contado con las aceptadas.
+      extra = {
+        cupo: {
+          limite:
+            profiles.find((profile) => profile._id === profileId)
+              ?.cantidadColaboradoras ?? null,
+          ocupados: data.filter((item) => item.estado === "aceptada").length,
+        },
+      };
+    }
+    else if (config.url === "/mensajes") {
+      // Como el backend: cada mensaje con los nombres, y q busca en contenido y nombres.
+      const text = normalizeText(config.params?.q || "");
+      data = messages
+        .map((item) => {
+          const organization = simulatedOrganizations.find(
+            (org) => org._id === (item.id_colectivo?._id || item.id_colectivo),
+          );
+          const person = simulatedCollaborators.find(
+            (p) => p._id === item.id_colaboradora,
+          );
+          return {
+            ...item,
+            ...(organization && {
+              colectivo: { _id: organization._id, nombre: organization.nombre },
+            }),
+            ...(person && {
+              colaboradora: { _id: person._id, nombreFantasia: person.nombreFantasia },
+            }),
+          };
+        })
+        .filter(
+          (item) =>
+            !text ||
+            normalizeText(
+              `${item.contenido} ${item.colectivo?.nombre || ""} ${item.colaboradora?.nombreFantasia || ""}`,
+            ).includes(text),
+        );
+    }
     else if (config.url === "/notificaciones") data = notices;
     else if (
       config.url.endsWith("/colaboraciones") ||
@@ -299,18 +477,29 @@ function setup(rol, path, beforeResponse) {
       config.url === "/mensajes"
     )
       data = [];
-    else throw new Error(`Request inesperado: ${config.method} ${config.url}`);
+    else if (data === undefined)
+      throw new Error(`Request inesperado: ${config.method} ${config.url}`);
+    let meta = {
+      page: 1,
+      totalPages: 1,
+      total: Array.isArray(data) ? data.length : 1,
+    };
+    if (paginated && config.params?.page) {
+      const page = Number(config.params.page);
+      const limit = Number(config.params.limit) || 5;
+      meta = {
+        page,
+        limit,
+        total: data.length,
+        totalPages: Math.ceil(data.length / limit),
+      };
+      data = data.slice((page - 1) * limit, page * limit);
+    }
     return {
       status: 200,
       headers: {},
       config,
-      data: {
-        status: "success",
-        data,
-        page: 1,
-        totalPages: 1,
-        total: Array.isArray(data) ? data.length : 1,
-      },
+      data: { status: "success", data, ...meta, ...extra },
     };
   };
   if (rol) sessionStore.setSession(session(rol));
@@ -439,6 +628,25 @@ test(
   },
 );
 
+test("con el cupo completo, Aceptar queda deshabilitado y se avisa", async () => {
+  setup("colectivo", "/proyectos/p1");
+  profiles[0].cantidadColaboradoras = 1;
+  applications.push(
+    { _id: "a0", id_proyecto: "p1", id_perfil: "f1", habilidades: ["s1"], estado: "aceptada" },
+    { _id: "a1", id_proyecto: "p1", id_perfil: "f1", habilidades: ["s1"], estado: "pendiente" },
+  );
+  const accept = await ui.screen.findByRole("button", {
+    name: /^Aceptar postulación /,
+  });
+  await ui.screen.findByText(/Cupo completo \(1\/1\)/);
+  assert.equal(accept.disabled, true);
+  // Rechazar sigue disponible.
+  assert.equal(
+    ui.screen.getByRole("button", { name: /^Rechazar postulación / }).disabled,
+    false,
+  );
+});
+
 test(
   "baja de colaboración exige confirmación de permanencia y actualiza la lista",
   { timeout: 30000 },
@@ -507,7 +715,12 @@ test("varios perfiles comparten una sola carga de la colaboradora", async () => 
       3,
     ),
   );
-  assert.equal(calls.filter((call) => call.url === "/colaboradoras").length, 1);
+  // La cuenta se carga una sola vez y por id; el listado de colaboradoras ya no se pide.
+  assert.equal(
+    calls.filter((call) => call.url === "/colaboradoras/c1").length,
+    1,
+  );
+  assert.equal(calls.filter((call) => call.url === "/colaboradoras").length, 0);
   // Una lectura para el detalle público y una para resolver las habilidades de la cuenta.
   assert.equal(calls.filter((call) => call.url === "/habilidades").length, 2);
 });
@@ -579,6 +792,52 @@ test("navegación de organización permite recorrer todas sus pantallas", async 
     ),
     false,
   );
+});
+
+test("el directorio muestra las compatibles con las búsquedas propias y con qué encajan", async () => {
+  const user = setup("colectivo", "/colaboradoras");
+  await ui.screen.findByRole("heading", { name: "Colaboradora", level: 2 });
+  ui.screen.getByText(`Encaja con: ${projects[0].titulo} · Frontend`, {
+    exact: false,
+  });
+  const listCall = calls.find((call) => call.url === "/colaboradoras");
+  assert.equal(listCall.params.compatibles, true);
+  // Ya no baja todos los perfiles del sistema para armar el filtro.
+  assert.equal(
+    calls.some((call) => call.method === "get" && call.url === "/perfiles"),
+    false,
+  );
+  // El filtro ofrece solo las búsquedas abiertas propias.
+  await user.click(ui.screen.getByRole("combobox"));
+  await ui.screen.findByRole("option", {
+    name: `${projects[0].titulo} · Frontend`,
+  });
+});
+
+test("el directorio de colaboradoras es solo para organizaciones, aunque se escriba la URL", async () => {
+  setup("colaboradora", "/colaboradoras");
+  await ui.screen.findByRole("heading", {
+    name: "Esta sección es para otro tipo de cuenta.",
+    level: 1,
+  });
+  assert.equal(
+    ui.screen.queryByRole("heading", { name: "Talento para hacer equipo." }),
+    null,
+  );
+  assert.equal(
+    calls.some((call) => call.url === "/colaboradoras"),
+    false,
+  );
+});
+
+test("colaboradora puede abrir el perfil público de otra persona sin volver al directorio", async () => {
+  setup("colaboradora", "/colaboradoras/c1");
+  await ui.screen.findByRole("heading", { name: "Colaboradora", level: 1 });
+  assert.equal(
+    ui.screen.queryByRole("link", { name: "← Volver a las colaboradoras" }),
+    null,
+  );
+  assert.ok(calls.some((call) => call.url === "/colaboradoras/c1"));
 });
 
 test("colaboradora recorre sus pantallas sin el directorio ni controles exclusivos de organización", async () => {
@@ -669,45 +928,17 @@ test("una colaboradora que ya participa recibe acceso a su colaboración sin nue
   );
 });
 
-test("crear proyecto copia un modelo en un perfil independiente", async () => {
-  const user = setup("colectivo", "/proyectos/nuevo");
+test("crear proyecto solo crea perfiles propios, sin catálogo de modelos", async () => {
+  setup("colectivo", "/proyectos/nuevo");
   await ui.screen.findByLabelText("Nombre del perfil");
-  await user.click(
-    ui.screen.getByRole("button", { name: "Usar un perfil como modelo" }),
-  );
-  await user.click(
-    ui.screen.getByRole("combobox", { name: "Modelo de perfil" }),
-  );
-  await user.click(
-    await ui.screen.findByRole("option", { name: "Frontend", exact: true }),
-  );
-  await user.click(
-    ui.screen.getByRole("button", { name: "Crear copia para el proyecto" }),
-  );
-  await ui.screen.findByText("1 perfil listo para asociar");
-  await user.type(
-    ui.screen.getByLabelText("Título del proyecto"),
-    "Proyecto con perfil reutilizado",
-  );
-  await user.type(
-    ui.screen.getByLabelText("Descripción", { exact: true }),
-    "Una nueva causa",
-  );
-  await user.click(
-    ui.screen.getByRole("button", { name: "Publicar proyecto" }),
-  );
-  await ui.screen.findByRole("heading", {
-    level: 1,
-    name: "Proyecto con perfil reutilizado",
-  });
   assert.equal(
-    calls.some((call) => call.method === "post" && call.url === "/perfiles"),
-    true,
+    ui.screen.queryByRole("button", { name: "Usar un perfil como modelo" }),
+    null,
   );
-  assert.deepEqual(
-    calls.find((call) => call.method === "post" && call.url === "/proyectos")
-      .body.perfilesRequeridos,
-    ["f2"],
+  // Ya no baja todos los perfiles del sistema para ofrecerlos como modelo.
+  assert.equal(
+    calls.some((call) => call.method === "get" && call.url === "/perfiles"),
+    false,
   );
 });
 
@@ -752,27 +983,8 @@ test("perfil nuevo usa el catálogo y no ofrece crear habilidades", async () => 
       name: "Quitar Desarrollo con Kotlin de esta selección",
     }),
   );
-  await user.click(
-    ui.screen.getByRole("button", { name: "Usar un perfil como modelo" }),
-  );
-  await user.click(
-    ui.screen.getByRole("combobox", { name: "Modelo de perfil" }),
-  );
-  await user.click(
-    await ui.screen.findByRole("option", {
-      name: "Desarrollo con Kotlin",
-      exact: true,
-    }),
-  );
-  await user.click(
-    ui.screen.getByRole("button", { name: "Crear copia para el proyecto" }),
-  );
-  await ui.screen.findByText("1 perfil listo para asociar");
-  assert.equal(
-    calls.filter((call) => call.method === "post" && call.url === "/perfiles")
-      .length,
-    2,
-  );
+  assert.equal(ui.screen.queryByText("1 perfil listo para asociar"), null);
+  // Quitar de la selección no borra el perfil en el backend.
   assert.equal(
     calls.some((call) => call.method === "delete"),
     false,
@@ -1153,7 +1365,7 @@ test("leer mensajes desde una novedad limpia filtros de otro contexto", async ()
     "Texto completo que no coincide con el filtro de novedades.",
   );
   assert.equal(
-    ui.screen.getByRole("searchbox", { name: "Buscar mensajes en esta página" })
+    ui.screen.getByRole("searchbox", { name: "Buscar en tus mensajes" })
       .value,
     "",
   );
@@ -1338,6 +1550,12 @@ function setupProfileEditing(role, options = {}) {
     if (config.url === "/colaboradoras") return reply(config, [person]);
     if (config.url === "/colectivos")
       return reply(config, role === "colectivo" ? [person] : []);
+    // Mi perfil carga la cuenta propia por id.
+    if (
+      config.method === "get" &&
+      /^\/(colaboradoras|colectivos)\/[^/]+$/.test(config.url)
+    )
+      return reply(config, person);
     return fallback(config);
   };
   return { user, writes };

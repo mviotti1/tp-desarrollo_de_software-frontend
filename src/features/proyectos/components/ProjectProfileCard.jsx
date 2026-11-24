@@ -29,10 +29,7 @@ export function ProjectProfileCard({
   owner,
   applicant,
   onEdit,
-  onDetach,
   onDelete,
-  onCopy,
-  shared,
   pending,
   children,
 }) {
@@ -101,34 +98,16 @@ export function ProjectProfileCard({
       </Accordion>
       {owner && (
         <>
-          {shared && (
-            <p className="muted-copy">
-              Este perfil viene de un catálogo compartido. Creá una versión
-              propia para editarlo sin afectar otros proyectos.
-            </p>
-          )}
           <div className="profile-context-actions">
             <UiButton
-              disabled={pending || shared}
+              disabled={pending}
               onClick={onEdit}
               aria-label={`Editar búsqueda de ${profile.descripcion}`}
             >
               Editar
             </UiButton>
-            {shared && (
-              <UiButton onClick={onCopy} disabled={pending}>
-                Crear versión propia
-              </UiButton>
-            )}
             <UiButton
               disabled={pending}
-              onClick={onDetach}
-              aria-label={`Desvincular perfil ${profile.descripcion}`}
-            >
-              Desvincular
-            </UiButton>
-            <UiButton
-              disabled={pending || shared}
               onClick={onDelete}
               aria-label={`Eliminar perfil ${profile.descripcion}`}
             >

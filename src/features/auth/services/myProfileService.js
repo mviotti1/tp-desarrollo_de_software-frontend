@@ -1,17 +1,12 @@
-import { getOrganizations } from "../../colectivos/collectiveService.js";
-import { getCollaboratorAccount } from "../../colaboradoras/collaboratorService.js";
+import { getOrganization } from "../../colectivos/collectiveService.js";
+import { getCollaborator } from "../../colaboradoras/collaboratorService.js";
 import { httpClient } from "../../../shared/api/httpClient.js";
 
 export async function getMyProfile(session, signal) {
   if (session.rol === "colectivo") {
-    return {
-      person: (await getOrganizations(signal)).find(
-        (item) => String(item._id) === session.id,
-      ),
-      skills: [],
-    };
+    return { person: await getOrganization(session.id, signal), skills: [] };
   }
-  return getCollaboratorAccount(session.id, signal);
+  return getCollaborator(session.id, signal);
 }
 
 export async function updateMyProfile(session, payload, signal) {

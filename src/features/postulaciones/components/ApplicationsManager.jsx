@@ -44,6 +44,9 @@ export function ApplicationsManager({
     onChanged,
   });
   if (session?.rol !== "colectivo") return null;
+  // El backend informa el cupo del perfil (limite null = sin tope), contado igual que al aceptar.
+  const cupo = applications.cupo;
+  const fullQuota = cupo?.limite != null && cupo.ocupados >= cupo.limite;
   function changePage(next) {
     setConfirmation(null);
     setParams((current) => {
@@ -62,6 +65,12 @@ export function ApplicationsManager({
         <p className="application-help">
           El proyecto está finalizado. Podés revisar sus postulaciones, pero ya
           no aceptar nuevas colaboraciones.
+        </p>
+      )}
+      {fullQuota && (
+        <p className="application-help" role="status">
+          Cupo completo ({cupo.ocupados}/{cupo.limite}). Para aceptar a alguien
+          más tiene que liberarse un lugar.
         </p>
       )}
       {applications.loading && (
@@ -130,7 +139,7 @@ export function ApplicationsManager({
                   type="button"
                   variant="contained"
                   aria-label={`Aceptar postulación ${(page - 1) * 5 + index + 1} para ${profileName}`}
-                  disabled={pending || projectFinished}
+                  disabled={pending || projectFinished || fullQuota}
                   onClick={() =>
                     requestDecision({
                       id: item._id,

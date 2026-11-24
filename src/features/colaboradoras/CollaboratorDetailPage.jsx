@@ -2,22 +2,25 @@ import { ContentSkeleton } from "../../shared/components/ContentSkeleton.jsx";
 import { Link, useParams } from "react-router-dom";
 import { useResource } from "../../shared/hooks/useResource.js";
 import { ResourceFeedback } from "../../shared/components/ResourceFeedback.jsx";
-import { getCollaborators } from "./collaboratorService.js";
+import { getCollaborator } from "./collaboratorService.js";
 import { useAuth } from "../auth/hooks/useAuth.js";
 
 export function CollaboratorDetailPage() {
   const { id } = useParams();
   const { session } = useAuth();
   const resource = useResource(
-    (signal) => getCollaborators("", signal),
+    (signal) => getCollaborator(id, signal),
     [id, session.token],
   );
-  const person = resource.data?.collaborators.find((item) => item._id === id);
+  const person = resource.data?.person;
   return (
     <section className="page-container wrap">
-      <Link to="/colaboradoras" className="small-link">
-        ← Volver a las colaboradoras
-      </Link>
+      {/* El listado es solo para organizaciones; una colaboradora llega desde el equipo de un proyecto. */}
+      {session.rol === "colectivo" && (
+        <Link to="/colaboradoras" className="small-link">
+          ← Volver a las colaboradoras
+        </Link>
+      )}
       <ResourceFeedback
         {...resource}
         onRetry={resource.reload}

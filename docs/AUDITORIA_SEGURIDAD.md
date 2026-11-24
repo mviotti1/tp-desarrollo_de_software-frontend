@@ -42,6 +42,8 @@ El diseño actual trata los perfiles como un catálogo compartido. Si el equipo 
 
 Definir la política antes de cambiarla. Si debe haber aislamiento, requiere contrato/validación en backend; una condición de visibilidad del frontend no basta. No se modificó ni eliminó ningún perfil durante la auditoría.
 
+Estado actual: los perfiles ya no se comparten. El backend rechaza con 409 crear o asociar un perfil que ya usa otro proyecto, y los que estaban compartidos se separaron en la base. Sigue pendiente la autorización por recurso: PATCH/DELETE /perfiles/:id todavía no verifica que el perfil sea de un proyecto del colectivo que pide.
+
 ### SEC-04 — Media condicionada al despliegue: no se observa limitación de intentos en la aplicación
 
 `backend/src/routes/authRouter.js:12` y el montaje de `src/index.js` no muestran throttling para login. Los registros y `POST /habilidades` también son públicos. Esto facilita intentos repetidos de credenciales o creación de contenido si el servicio se expone sin controles adicionales.

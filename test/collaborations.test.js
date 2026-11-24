@@ -7,6 +7,7 @@ import {
 } from "../src/shared/session/sessionStore.js";
 import {
   adaptCollaborations,
+  getMyCollaborations,
   removeCollaboration,
 } from "../src/features/colaboraciones/collaborationService.js";
 
@@ -16,31 +17,49 @@ afterEach(() => {
   clearSession();
 });
 
-test("resuelve nombres privados sin alterar anonimato ni IDs originales", () => {
+test("usa los nombres que trae la colaboración sin alterar anonimato ni IDs originales", () => {
   const original = {
     _id: "collab",
     id_proyecto: "p",
     id_perfil: "r",
     id_colaboradora: "c",
     anonima: true,
+    proyecto: { _id: "p", titulo: "Proyecto", finalizado: true },
+    perfil: { _id: "r", descripcion: "Frontend" },
+    colaboradora: { _id: "c", nombreFantasia: "Alias" },
   };
-  const [result] = adaptCollaborations(
-    [original],
-    [{ _id: "p", titulo: "Proyecto" }],
-    [{ _id: "r", descripcion: "Frontend" }],
-    [{ _id: "c", nombreFantasia: "Alias" }],
-  );
+  const copia = structuredClone(original);
+  const [result] = adaptCollaborations([original]);
   assert.equal(result.projectTitle, "Proyecto");
+  assert.equal(result.projectFinished, true);
   assert.equal(result.profileDescription, "Frontend");
   assert.equal(result.collaboratorName, "Alias");
   assert.equal(result.anonima, true);
-  assert.deepEqual(original, {
-    _id: "collab",
-    id_proyecto: "p",
-    id_perfil: "r",
-    id_colaboradora: "c",
-    anonima: true,
-  });
+  assert.equal(result.id_colaboradora, "c");
+  assert.deepEqual(original, copia);
+});
+
+test("mis colaboraciones hace un solo pedido, sin bajar proyectos, perfiles ni colaboradoras", async () => {
+  const payload = Buffer.from(
+    JSON.stringify({ sub: "c", rol: "colaboradora", usuario: "p", exp: Math.floor(Date.now() / 1000) + 60 }),
+  ).toString("base64url");
+  setSession({ token: `header.${payload}.signature`, rol: "colaboradora", _id: "c" });
+  const calls = [];
+  httpClient.defaults.adapter = async (config) => {
+    calls.push(config.url);
+    return {
+      config,
+      status: 200,
+      headers: {},
+      data: {
+        status: "success",
+        data: [{ _id: "co1", id_proyecto: "p", proyecto: { _id: "p", titulo: "Portal" } }],
+      },
+    };
+  };
+  const [result] = await getMyCollaborations();
+  assert.deepEqual(calls, ["/colaboraciones"]);
+  assert.equal(result.projectTitle, "Portal");
 });
 
 test("baja usa identidad del token sin enviar rol o dueño", async () => {

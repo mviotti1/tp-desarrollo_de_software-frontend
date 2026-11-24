@@ -5,12 +5,9 @@ import {
   saveNewProject,
 } from "../services/createProjectService.js";
 import { apiError } from "../../../shared/api/apiError.js";
-import { getProfileCatalog } from "../services/projectDetailService.js";
-import { profileTemplate } from "../../perfiles/profileTemplate.js";
 
 export function useCreateProject() {
   const [skills, setSkills] = useState([]);
-  const [existingProfiles, setExistingProfiles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
   const [savedProfiles, setSavedProfiles] = useState([]);
@@ -33,15 +30,9 @@ export function useCreateProject() {
     const controller = new AbortController();
     setLoading(true);
     setCatalogError("");
-    Promise.all([
-      getProjectSkills(controller.signal),
-      getProfileCatalog(controller.signal),
-    ])
-      .then(([catalogSkills, profiles]) => {
-        if (!controller.signal.aborted) {
-          setSkills(catalogSkills);
-          setExistingProfiles(profiles);
-        }
+    getProjectSkills(controller.signal)
+      .then((catalogSkills) => {
+        if (!controller.signal.aborted) setSkills(catalogSkills);
       })
       .catch((err) => {
         if (!controller.signal.aborted) setCatalogError(apiError(err));
@@ -61,31 +52,15 @@ export function useCreateProject() {
     try {
       const profile = await saveNewProfile(payload, controller.signal);
       if (controller.signal.aborted) return false;
-      setExistingProfiles((current) =>
-        current.some((item) => item._id === profile._id)
-          ? current
-          : [...current, profile],
-      );
       setSavedProfiles((current) =>
         current.some((item) => item._id === profile._id)
           ? current
-          : [...current, { ...profile, origin: "created" }],
+          : [...current, profile],
       );
       return true;
     } finally {
       profileBusy.current = false;
       if (!controller.signal.aborted) setProfilePending(false);
-    }
-  }
-  async function addExistingProfile(id) {
-    if (profileBusy.current || projectBusy.current) return false;
-    const profile = existingProfiles.find((item) => item._id === id);
-    if (!profile) return false;
-    try {
-      return await addProfile(profileTemplate(profile, skills));
-    } catch (err) {
-      setError(apiError(err));
-      return false;
     }
   }
   function removeSelectedProfile(id) {
@@ -130,8 +105,6 @@ export function useCreateProject() {
   }
   return {
     skills,
-    existingProfiles,
-    addExistingProfile,
     removeSelectedProfile,
     loading,
     catalogError,
