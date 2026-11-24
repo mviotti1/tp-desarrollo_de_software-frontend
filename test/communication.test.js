@@ -49,22 +49,20 @@ test("bandeja de postulaciones consulta solo perfiles vigentes de proyectos prop
   const paths = [];
   httpClient.defaults.adapter = async (config) => {
     paths.push(config.url);
-    if (config.url === "/proyectos")
-      return respond(config, [
-        {
-          _id: "p1",
-          id_colectivo: "owner-1",
-          titulo: "Proyecto propio",
-          perfilesRequeridos: ["f1", "eliminado"],
-        },
-        {
-          _id: "ajeno",
-          id_colectivo: "otra-organizacion",
-          perfilesRequeridos: ["f1"],
-        },
-      ]);
-    if (config.url === "/perfiles")
-      return respond(config, [{ _id: "f1", descripcion: "Tester" }]);
+    // Solo los proyectos propios. El backend ya excluye los perfiles dados de baja del populate.
+    if (config.url === "/colectivos/owner-1/proyectos")
+      return respond(
+        config,
+        [
+          {
+            _id: "p1",
+            id_colectivo: "owner-1",
+            titulo: "Proyecto propio",
+            perfilesRequeridos: [{ _id: "f1", descripcion: "Tester" }],
+          },
+        ],
+        { totalPages: 1 },
+      );
     assert.equal(config.url, "/proyectos/p1/perfiles/f1/postulaciones");
     assert.equal(config.requiresAuth, true);
     return respond(
@@ -89,10 +87,9 @@ test("bandeja de postulaciones consulta solo perfiles vigentes de proyectos prop
     paths.filter((path) => path.endsWith("postulaciones")).length,
     2,
   );
-  assert.equal(
-    paths.some((path) => path.includes("eliminado") || path.includes("ajeno")),
-    false,
-  );
+  // Ya no baja el catálogo completo de proyectos ni de perfiles.
+  assert.equal(paths.includes("/proyectos"), false);
+  assert.equal(paths.includes("/perfiles"), false);
 });
 
 test("mensajes pagina con Bearer sin enviar la identidad del dueño", async () => {

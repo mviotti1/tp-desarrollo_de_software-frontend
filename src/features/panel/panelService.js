@@ -15,9 +15,9 @@ export async function getPanelProjects(session, signal) {
   const { data } = await httpClient.get("/proyectos", {
     signal,
     requiresAuth: true,
-    params: { compatibles: true },
+    params: { compatibles: true, page: 1, limit: PANEL_PROJECTS },
   });
-  return { data: data.data, total: data.data.length };
+  return { data: data.data, total: data.total ?? data.data.length };
 }
 
 export async function getNotifications(signal) {

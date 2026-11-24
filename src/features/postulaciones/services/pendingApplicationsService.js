@@ -1,16 +1,18 @@
 import { httpClient } from "../../../shared/api/httpClient.js";
+import { getAllPages } from "../../../shared/api/getAllPages.js";
 
 const idOf = (value) => String(value?._id || value);
 export async function getPendingApplications(session, signal) {
-  const [projectsResponse, profilesResponse] = await Promise.all([
-    httpClient.get("/proyectos", { signal }),
-    httpClient.get("/perfiles", { signal }),
-  ]);
-  const profiles = new Map(
-    profilesResponse.data.data.map((item) => [idOf(item._id), item]),
+  // Solo los proyectos de la organización, con sus perfiles completos.
+  const projects = await getAllPages(
+    `/colectivos/${encodeURIComponent(session.id)}/proyectos`,
+    { signal },
   );
-  const projects = projectsResponse.data.data.filter(
-    (project) => idOf(project.id_colectivo) === session.id,
+  const profiles = new Map(
+    projects
+      .flatMap((project) => project.perfilesRequeridos || [])
+      .filter((profile) => typeof profile === "object" && profile !== null)
+      .map((profile) => [idOf(profile._id), profile]),
   );
   const groups = await Promise.all(
     projects.flatMap((project) =>

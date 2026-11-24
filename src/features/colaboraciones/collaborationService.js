@@ -1,4 +1,5 @@
 import { httpClient } from "../../shared/api/httpClient.js";
+import { getAllPages } from "../../shared/api/getAllPages.js";
 
 const idOf = (value) => String(value?._id || value);
 
@@ -26,17 +27,18 @@ export function adaptCollaborations(
 }
 
 export async function getMyCollaborations(signal) {
-  const responses = await Promise.all([
-    httpClient.get("/colaboraciones", { signal, requiresAuth: true }),
-    httpClient.get("/proyectos", { signal }),
-    httpClient.get("/perfiles", { signal }),
-    httpClient.get("/colaboradoras", { signal, requiresAuth: true }),
-  ]);
-  const collections = responses.map(({ data }) => {
+  const read = ({ data }) => {
     if (data.status !== "success" || !Array.isArray(data.data))
       throw new Error("El servidor no devolvió la información esperada.");
     return data.data;
-  });
+  };
+  const collections = await Promise.all([
+    httpClient.get("/colaboraciones", { signal, requiresAuth: true }).then(read),
+    // El listado de proyectos está paginado: se recorren todas las páginas para los títulos.
+    getAllPages("/proyectos", { signal }),
+    httpClient.get("/perfiles", { signal }).then(read),
+    httpClient.get("/colaboradoras", { signal, requiresAuth: true }).then(read),
+  ]);
   return adaptCollaborations(...collections);
 }
 

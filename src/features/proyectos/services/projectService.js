@@ -1,4 +1,5 @@
 import { httpClient } from "../../../shared/api/httpClient.js";
+import { getAllPages } from "../../../shared/api/getAllPages.js";
 import {
   getOrganization,
   getOrganizations,
@@ -12,40 +13,25 @@ function readCollection({ data }) {
   return data.data;
 }
 
+// El catálogo busca y filtra en el navegador, así que recorre todas las páginas de proyectos.
 export async function getProjects(signal) {
-  const responses = await Promise.all(
-    ["/proyectos", "/perfiles", "/habilidades"].map((path) =>
-      httpClient.get(path, { signal }),
-    ),
-  );
-  const [projects, profiles, skills] = responses.map(readCollection);
+  const [projects, profiles, skills] = await Promise.all([
+    getAllPages("/proyectos", { signal }),
+    httpClient.get("/perfiles", { signal }).then(readCollection),
+    httpClient.get("/habilidades", { signal }).then(readCollection),
+  ]);
   const organizations = await getOrganizations(signal);
   return adaptProjects(projects, organizations, profiles, skills);
 }
 
-// Todas las páginas de proyectos de una organización. La búsqueda por texto de esta
-// pantalla filtra en el navegador, así que necesita la lista completa (pero solo la propia).
-async function getAllOrganizationProjects(organizationId, signal) {
-  const path = `/colectivos/${encodeURIComponent(organizationId)}/proyectos`;
-  const first = await httpClient.get(path, {
-    signal,
-    params: { page: 1, limit: 50 },
-  });
-  const projects = readCollection(first);
-  for (let page = 2; page <= (first.data.totalPages ?? 1); page += 1)
-    projects.push(
-      ...readCollection(
-        await httpClient.get(path, { signal, params: { page, limit: 50 } }),
-      ),
-    );
-  return projects;
-}
-
 // Proyectos de una organización: el backend ya los devuelve con sus perfiles completos,
 // así que no hace falta bajar el catálogo entero ni todas las páginas de colectivos.
+// La búsqueda por texto de esta pantalla filtra en el navegador, por eso trae todas sus páginas.
 export async function getOrganizationProjects(organizationId, signal) {
   const [projects, skills, organization] = await Promise.all([
-    getAllOrganizationProjects(organizationId, signal),
+    getAllPages(`/colectivos/${encodeURIComponent(organizationId)}/proyectos`, {
+      signal,
+    }),
     httpClient.get("/habilidades", { signal }).then(readCollection),
     getOrganization(organizationId, signal),
   ]);
@@ -65,11 +51,11 @@ export async function getOrganizationProjects(organizationId, signal) {
 export async function getProjectCatalog({ compatible = false, signal } = {}) {
   const projects = await getProjects(signal);
   if (!compatible) return projects;
-  const { data } = await httpClient.get("/proyectos", {
+  const compatibles = await getAllPages("/proyectos", {
     signal,
     requiresAuth: true,
     params: { compatibles: true },
   });
-  const ids = new Set(data.data.map((item) => item._id));
+  const ids = new Set(compatibles.map((item) => item._id));
   return projects.filter((item) => ids.has(item.id));
 }
