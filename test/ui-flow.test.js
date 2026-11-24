@@ -335,7 +335,19 @@ function setup(rol, path, beforeResponse) {
     else if (config.url === "/perfiles") data = profiles;
     else if (config.url === "/habilidades") data = skillCatalog;
     else if (config.url === "/colectivos") data = simulatedOrganizations;
-    else if (config.url === "/colaboradoras") data = simulatedCollaborators;
+    else if (config.url === "/colaboradoras")
+      // ?compatibles=true: como el backend, cada una con su búsqueda compatible.
+      data = config.params?.compatibles
+        ? simulatedCollaborators.map((person) => ({
+            ...person,
+            perfilesCompatibles: [
+              {
+                proyecto: { _id: projects[0]._id, titulo: projects[0].titulo },
+                perfil: { _id: "f1", descripcion: initialProfile.descripcion },
+              },
+            ],
+          }))
+        : simulatedCollaborators;
     else if (config.url.endsWith("/perfiles"))
       data = profiles.filter((profile) =>
         projects
@@ -642,6 +654,26 @@ test("navegación de organización permite recorrer todas sus pantallas", async 
     ),
     false,
   );
+});
+
+test("el directorio muestra las compatibles con las búsquedas propias y con qué encajan", async () => {
+  const user = setup("colectivo", "/colaboradoras");
+  await ui.screen.findByRole("heading", { name: "Colaboradora", level: 2 });
+  ui.screen.getByText(`Encaja con: ${projects[0].titulo} · Frontend`, {
+    exact: false,
+  });
+  const listCall = calls.find((call) => call.url === "/colaboradoras");
+  assert.equal(listCall.params.compatibles, true);
+  // Ya no baja todos los perfiles del sistema para armar el filtro.
+  assert.equal(
+    calls.some((call) => call.method === "get" && call.url === "/perfiles"),
+    false,
+  );
+  // El filtro ofrece solo las búsquedas abiertas propias.
+  await user.click(ui.screen.getByRole("combobox"));
+  await ui.screen.findByRole("option", {
+    name: `${projects[0].titulo} · Frontend`,
+  });
 });
 
 test("el directorio de colaboradoras es solo para organizaciones, aunque se escriba la URL", async () => {

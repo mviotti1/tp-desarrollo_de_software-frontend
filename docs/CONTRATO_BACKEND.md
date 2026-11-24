@@ -82,7 +82,8 @@ P = público, A = ambos roles autenticados, C = colectivo, V = colaboradora.
 | PATCH /proyectos/:proyecto/logros/:logro | C, dueño; logro del proyecto | Editar avance |
 | DELETE /proyectos/:proyecto/logros/:logro | C, dueño; logro del proyecto | Eliminar logro |
 | GET /colaboradoras | A | Listado con contacto filtrado por servidor |
-| GET /colaboradoras?id_perfil=:perfil | A | Buscar compatibles; acción de contacto solo para C |
+| GET /colaboradoras?id_perfil=:perfil | A | Buscar compatibles con un perfil; acción de contacto solo para C |
+| GET /colaboradoras?compatibles=true[&id_perfil=:perfil] | C | Compatibles con las búsquedas abiertas propias, paginado, cada una con perfilesCompatibles (proyecto y perfil); id_perfil achica a una búsqueda propia (404 si no lo es) |
 | POST /proyectos/:proyecto/perfiles/:perfil/postulaciones | V | Postularse |
 | GET /proyectos/:proyecto/perfiles/:perfil/postulaciones | C, dueño | Revisar postulaciones, paginado |
 | PATCH /proyectos/:proyecto/perfiles/:perfil/postulaciones/:postulacion | C, dueño | Aceptar o rechazar |

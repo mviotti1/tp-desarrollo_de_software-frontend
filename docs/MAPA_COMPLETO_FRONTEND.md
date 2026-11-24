@@ -245,7 +245,7 @@ Funciones de `projectDetailService.js`:
 
 | Archivo | Qué dibuja o solicita | Uso desde la web |
 | --- | --- | --- |
-| `src/features/colaboradoras/CollaboratorsPage.jsx` | Directorio privado con búsqueda, selector de perfil compatible, contador, tarjetas, enlaces de perfil/contacto y paginado local. | `q` filtra alias/presentación/skills localmente; `id_perfil` se envía al backend; `page` pagina. Al cambiar filtro vuelve al inicio del listado. |
+| `src/features/colaboradoras/CollaboratorsPage.jsx` | Directorio de la organización: colaboradoras compatibles con sus búsquedas abiertas, con qué búsqueda encaja cada una, filtro por búsqueda propia, contador, enlaces de perfil/contacto y paginado local. | `q` filtra alias/presentación/skills/búsqueda localmente; `id_perfil` se envía al backend junto con `compatibles=true`; `page` pagina. Al cambiar filtro vuelve al inicio del listado. |
 | `src/features/colaboradoras/CollaboratorDetailPage.jsx` | Perfil de una persona por ID: alias, presentación, habilidades, contacto permitido o explicación de acceso limitado. | Ver perfil desde directorio/proyecto. Colectivo puede iniciar mensaje según preferencia. Muestra solo los contactos devueltos por backend; no deduce campos privados. |
 | `src/features/colaboradoras/collaboratorService.js` | `getCollaborators(profileId)`: GET privado personas, opcional `id_perfil`, más skills y perfiles. `getCollaboratorAccount(id)`: personas+skills y búsqueda de la cuenta propia. | Directorio, detalle de persona y Mi perfil. La API no ofrece GET individual, por eso se localiza dentro de la colección recibida. |
 
@@ -407,7 +407,7 @@ Al aceptar, el backend controla habilidades/cupo y crea la colaboración. La per
 
 ```text
 Desde perfil buscado: Buscar compatibles → /colaboradoras?id_perfil=...
-CollaboratorsPage → getCollaborators → GET /colaboradoras?id_perfil=...
+CollaboratorsPage → getCompatibleCollaborators → GET /colaboradoras?compatibles=true[&id_perfil=...] (todas las páginas) + GET /colectivos/:id/proyectos para las opciones del filtro
   + q local + page local → tarjetas
 Ver perfil → CollaboratorDetailPage → datos permitidos
 Contactar → /mensajes?destinataria=... → MessagesPage
