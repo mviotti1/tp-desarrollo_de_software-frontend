@@ -23,15 +23,29 @@ export async function getProjects(signal) {
   return adaptProjects(projects, organizations, profiles, skills);
 }
 
+// Todas las páginas de proyectos de una organización. La búsqueda por texto de esta
+// pantalla filtra en el navegador, así que necesita la lista completa (pero solo la propia).
+async function getAllOrganizationProjects(organizationId, signal) {
+  const path = `/colectivos/${encodeURIComponent(organizationId)}/proyectos`;
+  const first = await httpClient.get(path, {
+    signal,
+    params: { page: 1, limit: 50 },
+  });
+  const projects = readCollection(first);
+  for (let page = 2; page <= (first.data.totalPages ?? 1); page += 1)
+    projects.push(
+      ...readCollection(
+        await httpClient.get(path, { signal, params: { page, limit: 50 } }),
+      ),
+    );
+  return projects;
+}
+
 // Proyectos de una organización: el backend ya los devuelve con sus perfiles completos,
 // así que no hace falta bajar el catálogo entero ni todas las páginas de colectivos.
 export async function getOrganizationProjects(organizationId, signal) {
   const [projects, skills, organization] = await Promise.all([
-    httpClient
-      .get(`/colectivos/${encodeURIComponent(organizationId)}/proyectos`, {
-        signal,
-      })
-      .then(readCollection),
+    getAllOrganizationProjects(organizationId, signal),
     httpClient.get("/habilidades", { signal }).then(readCollection),
     getOrganization(organizationId, signal),
   ]);
