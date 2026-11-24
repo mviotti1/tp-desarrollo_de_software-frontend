@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../auth/hooks/useAuth.js";
 
 export function HomePage() {
-  const { search, setSearch, projects, loading, error, total, retry } =
+  const { search, setSearch, projects, found, loading, error, retry } =
     useProjects();
   const { session } = useAuth();
   return (
@@ -127,7 +127,7 @@ export function HomePage() {
           </label>
         </div>
         <p className="sr-only" role="status">
-          {projects.length} proyectos encontrados
+          {found} proyectos encontrados
         </p>
         <div aria-live="polite">
           {loading && <ProjectCatalogSkeleton showCount={false} />}
@@ -143,26 +143,24 @@ export function HomePage() {
         <div className="project-grid">
           {!loading &&
             !error &&
-            projects
-              .slice(0, 6)
-              .map((project) => (
-                <ProjectCard key={project.id} project={project} />
-              ))}
+            projects.map((project) => (
+              <ProjectCard key={project.id} project={project} />
+            ))}
         </div>
-        {!loading && !error && projects.length > 6 && (
+        {!loading && !error && found > projects.length && (
           <p className="catalog-more">
             <Link
               className="button button-small"
               to={`/proyectos${search ? `?q=${encodeURIComponent(search)}` : ""}`}
             >
-              Ver los {projects.length} proyectos encontrados ↗
+              Ver los {found} proyectos encontrados ↗
             </Link>
           </p>
         )}
-        {!loading && !error && projects.length === 0 && (
+        {!loading && !error && found === 0 && (
           <div className="empty-state">
             <h3>
-              {total === 0
+              {!search.trim()
                 ? "Por ahora no hay proyectos con búsquedas abiertas."
                 : "No encontramos proyectos con esa búsqueda."}
             </h3>

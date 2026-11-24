@@ -186,6 +186,13 @@ afterEach(() => {
   );
 });
 
+const normalizeText = (text) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
 // Como el backend: las colaboraciones traen proyecto, perfil y colaboradora con sus nombres.
 function withNames(item) {
   const project = projects.find((p) => p._id === item.id_proyecto);
@@ -239,6 +246,8 @@ function setup(rol, path, beforeResponse) {
       params: config.params,
     });
     let data;
+    // Los listados que el backend pagina: se cortan con page/limit al final.
+    let paginated = false;
     if (config.method === "post" && config.url === "/perfiles") {
       const profile = {
         ...body,
@@ -331,12 +340,49 @@ function setup(rol, path, beforeResponse) {
           ? { ...item, id_colaboradora: null, colaboradora: null }
           : item,
       );
-    else if (config.url === "/proyectos") data = projects;
+    else if (config.url === "/proyectos") {
+      // Como el backend: filtra (abiertos/compatibles, q) y trae perfiles y organización.
+      const text = normalizeText(config.params?.q || "");
+      data = projects
+        .filter(
+          (project) =>
+            !(config.params?.abiertos || config.params?.compatibles) ||
+            (!project.finalizado &&
+              project.perfilesRequeridos.some(
+                (id) =>
+                  profiles.find((profile) => profile._id === id)
+                    ?.estadoPostulaciones !== "cerradas",
+              )),
+        )
+        .filter(
+          (project) =>
+            !text ||
+            normalizeText(`${project.titulo} ${project.descripcion}`).includes(
+              text,
+            ),
+        )
+        .map((project) => {
+          const organization = simulatedOrganizations.find(
+            (item) => item._id === project.id_colectivo,
+          );
+          return {
+            ...project,
+            perfilesRequeridos: project.perfilesRequeridos
+              .map((id) => profiles.find((profile) => profile._id === id))
+              .filter(Boolean),
+            ...(organization && {
+              colectivo: { _id: organization._id, nombre: organization.nombre },
+            }),
+          };
+        });
+      paginated = true;
+    }
     else if (config.url === "/perfiles") data = profiles;
     else if (config.url === "/habilidades") data = skillCatalog;
     else if (config.url === "/colectivos") data = simulatedOrganizations;
-    else if (config.url === "/colaboradoras")
-      // ?compatibles=true: como el backend, cada una con su búsqueda compatible.
+    else if (config.url === "/colaboradoras") {
+      // ?compatibles=true: como el backend, paginadas y cada una con su búsqueda compatible.
+      paginated = Boolean(config.params?.compatibles);
       data = config.params?.compatibles
         ? simulatedCollaborators.map((person) => ({
             ...person,
@@ -348,6 +394,28 @@ function setup(rol, path, beforeResponse) {
             ],
           }))
         : simulatedCollaborators;
+    }
+    else if (config.url === "/postulaciones/pendientes")
+      // Como el backend: pendientes por perfil de los proyectos propios.
+      data = projects
+        .filter((project) => project.id_colectivo === "o1")
+        .flatMap((project) =>
+          project.perfilesRequeridos.map((profileId) => ({
+            proyecto: { _id: project._id, titulo: project.titulo },
+            perfil: {
+              _id: profileId,
+              descripcion: profiles.find((profile) => profile._id === profileId)
+                ?.descripcion,
+            },
+            cantidad: applications.filter(
+              (item) =>
+                item.estado === "pendiente" &&
+                item.id_proyecto === project._id &&
+                item.id_perfil === profileId,
+            ).length,
+          })),
+        )
+        .filter((row) => row.cantidad > 0);
     else if (config.url.endsWith("/perfiles"))
       data = profiles.filter((profile) =>
         projects
@@ -360,7 +428,35 @@ function setup(rol, path, beforeResponse) {
           item.id_proyecto === config.url.split("/")[2] &&
           item.id_perfil === config.url.split("/")[4],
       );
-    else if (config.url === "/mensajes") data = messages;
+    else if (config.url === "/mensajes") {
+      // Como el backend: cada mensaje con los nombres, y q busca en contenido y nombres.
+      const text = normalizeText(config.params?.q || "");
+      data = messages
+        .map((item) => {
+          const organization = simulatedOrganizations.find(
+            (org) => org._id === (item.id_colectivo?._id || item.id_colectivo),
+          );
+          const person = simulatedCollaborators.find(
+            (p) => p._id === item.id_colaboradora,
+          );
+          return {
+            ...item,
+            ...(organization && {
+              colectivo: { _id: organization._id, nombre: organization.nombre },
+            }),
+            ...(person && {
+              colaboradora: { _id: person._id, nombreFantasia: person.nombreFantasia },
+            }),
+          };
+        })
+        .filter(
+          (item) =>
+            !text ||
+            normalizeText(
+              `${item.contenido} ${item.colectivo?.nombre || ""} ${item.colaboradora?.nombreFantasia || ""}`,
+            ).includes(text),
+        );
+    }
     else if (config.url === "/notificaciones") data = notices;
     else if (
       config.url.endsWith("/colaboraciones") ||
@@ -369,18 +465,29 @@ function setup(rol, path, beforeResponse) {
       config.url === "/mensajes"
     )
       data = [];
-    else throw new Error(`Request inesperado: ${config.method} ${config.url}`);
+    else if (data === undefined)
+      throw new Error(`Request inesperado: ${config.method} ${config.url}`);
+    let meta = {
+      page: 1,
+      totalPages: 1,
+      total: Array.isArray(data) ? data.length : 1,
+    };
+    if (paginated && config.params?.page) {
+      const page = Number(config.params.page);
+      const limit = Number(config.params.limit) || 5;
+      meta = {
+        page,
+        limit,
+        total: data.length,
+        totalPages: Math.ceil(data.length / limit),
+      };
+      data = data.slice((page - 1) * limit, page * limit);
+    }
     return {
       status: 200,
       headers: {},
       config,
-      data: {
-        status: "success",
-        data,
-        page: 1,
-        totalPages: 1,
-        total: Array.isArray(data) ? data.length : 1,
-      },
+      data: { status: "success", data, ...meta },
     };
   };
   if (rol) sessionStore.setSession(session(rol));
@@ -1227,7 +1334,7 @@ test("leer mensajes desde una novedad limpia filtros de otro contexto", async ()
     "Texto completo que no coincide con el filtro de novedades.",
   );
   assert.equal(
-    ui.screen.getByRole("searchbox", { name: "Buscar mensajes en esta página" })
+    ui.screen.getByRole("searchbox", { name: "Buscar en tus mensajes" })
       .value,
     "",
   );

@@ -44,34 +44,20 @@ afterEach(() => {
   clearSession();
 });
 
-test("bandeja de postulaciones consulta solo perfiles vigentes de proyectos propios y recorre páginas", async () => {
+test("bandeja de postulaciones pide los conteos al backend en un solo pedido", async () => {
   signIn();
   const paths = [];
   httpClient.defaults.adapter = async (config) => {
     paths.push(config.url);
-    // Solo los proyectos propios. El backend ya excluye los perfiles dados de baja del populate.
-    if (config.url === "/colectivos/owner-1/proyectos")
-      return respond(
-        config,
-        [
-          {
-            _id: "p1",
-            id_colectivo: "owner-1",
-            titulo: "Proyecto propio",
-            perfilesRequeridos: [{ _id: "f1", descripcion: "Tester" }],
-          },
-        ],
-        { totalPages: 1 },
-      );
-    assert.equal(config.url, "/proyectos/p1/perfiles/f1/postulaciones");
+    assert.equal(config.url, "/postulaciones/pendientes");
     assert.equal(config.requiresAuth, true);
-    return respond(
-      config,
-      config.params.page === 1
-        ? [{ estado: "pendiente" }, { estado: "aceptada" }]
-        : [{ estado: "pendiente" }],
-      { totalPages: 2 },
-    );
+    return respond(config, [
+      {
+        proyecto: { _id: "p1", titulo: "Proyecto propio" },
+        perfil: { _id: "f1", descripcion: "Tester" },
+        cantidad: 2,
+      },
+    ]);
   };
   const groups = await getPendingApplications({ id: "owner-1" });
   assert.deepEqual(groups, [
@@ -83,13 +69,8 @@ test("bandeja de postulaciones consulta solo perfiles vigentes de proyectos prop
       count: 2,
     },
   ]);
-  assert.equal(
-    paths.filter((path) => path.endsWith("postulaciones")).length,
-    2,
-  );
-  // Ya no baja el catálogo completo de proyectos ni de perfiles.
-  assert.equal(paths.includes("/proyectos"), false);
-  assert.equal(paths.includes("/perfiles"), false);
+  // Un solo pedido: ni el catálogo de proyectos ni uno por perfil.
+  assert.deepEqual(paths, ["/postulaciones/pendientes"]);
 });
 
 test("mensajes pagina con Bearer sin enviar la identidad del dueño", async () => {

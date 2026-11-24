@@ -170,7 +170,7 @@ Dibuja la portada: presentación, enlaces para explorar/sumarse, ilustración, b
 
 | Archivo | Qué solicita y qué devuelve |
 | --- | --- |
-| `src/features/proyectos/services/projectService.js` | `getProjects`: GET proyectos/perfiles/habilidades y catálogo completo de colectivos; devuelve tarjetas adaptadas. `getProjectCatalog`: si se piden compatibles agrega GET `/proyectos?compatibles=true` autenticado y cruza sus IDs con las tarjetas. La búsqueda textual de UI no es un parámetro que este backend filtre. |
+| `src/features/proyectos/services/projectService.js` | `getProjectPage`: una página de GET `/proyectos?abiertos=true` con `q`, `compatibles`, `page` y `limit`; cada proyecto trae sus perfiles y el nombre de la organización, así que solo suma `/habilidades`. `getOrganizationProjects`: todas las páginas de GET `/colectivos/:id/proyectos` para "Proyectos de nuestra organización". |
 | `src/features/proyectos/services/createProjectService.js` | `getProjectSkills` GET habilidades; `saveNewProfile` POST perfiles; `saveNewProject` POST proyectos. Comprueba respuesta e ID confirmado. Lo llama useCreateProject; no guarda selección visual. |
 | `src/features/proyectos/services/projectDetailService.js` | Compone consultas y concentra escrituras del detalle. Las funciones se detallan en la tabla siguiente porque este archivo cubre varias acciones distintas. |
 
@@ -255,7 +255,7 @@ Esta feature reutiliza estilos comunes de tarjetas/espacio de trabajo; no tiene 
 
 ### `src/features/colectivos/collectiveService.js`
 
-`getOrganizations` consulta `/colectivos?page=1&limit=50` y recorre las páginas restantes según `totalPages`. Devuelve el catálogo completo. Lo usan tarjetas de proyectos, detalle/historial, cuenta propia de organización y nombres de remitentes. Evita que solo aparezcan nombres de la primera página. El registro de colectivos está en registrationService, no acá.
+`getOrganization` consulta GET `/colectivos/:id` y devuelve null si no existe. Lo usan el detalle/historial del proyecto y la cuenta propia de la organización. Los nombres de organizaciones en el catálogo y en los mensajes ya vienen en esas respuestas. El registro de colectivos está en registrationService, no acá.
 
 ## `src/features/mensajes/`: contacto interno
 

@@ -13,7 +13,6 @@ import {
   profileToForm,
   formToProfilePayload,
 } from "../src/features/auth/adapters/myProfileEditor.js";
-import { getOrganizations } from "../src/features/colectivos/collectiveService.js";
 
 const originalAdapter = httpClient.defaults.adapter;
 afterEach(() => {
@@ -144,22 +143,6 @@ test("edición envía PUT privado para cada rol y comprueba el envoltorio de éx
       /confirmar los cambios/,
     );
   }
-});
-
-test("catálogo compartido de colectivos recorre todas las páginas", async () => {
-  const pages = [];
-  httpClient.defaults.adapter = async (config) => {
-    assert.equal(config.url, "/colectivos");
-    pages.push(config.params.page);
-    return response(config, [{ _id: `o${config.params.page}` }], {
-      totalPages: 2,
-    });
-  };
-  assert.deepEqual(
-    (await getOrganizations()).map((item) => item._id),
-    ["o1", "o2"],
-  );
-  assert.deepEqual(pages, [1, 2]);
 });
 
 test("mi perfil obtiene la cuenta propia por id, sin bajar el listado de colaboradoras", async () => {

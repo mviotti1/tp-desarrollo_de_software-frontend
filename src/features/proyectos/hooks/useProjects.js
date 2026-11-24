@@ -1,16 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
-import { getProjects } from "../services/projectService.js";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { getProjectPage } from "../services/projectService.js";
+import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue.js";
 
-const normalize = (value) =>
-  value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+// La portada muestra hasta 6 proyectos con búsquedas abiertas y cuántos hay en total.
+export const HOME_PROJECTS = 6;
 
 export function useProjects() {
   const [params, setParams] = useSearchParams();
   const search = params.get("q") || "";
+  const text = useDebouncedValue(search);
   const setSearch = (value) =>
     setParams(
       (current) => {
@@ -20,7 +19,7 @@ export function useProjects() {
       },
       { replace: true },
     );
-  const [items, setItems] = useState([]);
+  const [result, setResult] = useState({ items: [], total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -28,10 +27,15 @@ export function useProjects() {
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    getProjects(controller.signal)
+    // El backend busca y cuenta: solo hace falta la primera página.
+    getProjectPage({
+      q: text,
+      page: 1,
+      limit: HOME_PROJECTS,
+      signal: controller.signal,
+    })
       .then((data) => {
-        if (!controller.signal.aborted)
-          setItems(data.filter((project) => project.openProfileCount > 0));
+        if (!controller.signal.aborted) setResult(data);
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -43,29 +47,14 @@ export function useProjects() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [attempt]);
-  const projects = useMemo(
-    () =>
-      items.filter((project) =>
-        normalize(
-          [
-            project.title,
-            project.organization,
-            project.description,
-            ...project.skills,
-            ...project.profileDescriptions,
-          ].join(" "),
-        ).includes(normalize(search.trim())),
-      ),
-    [items, search],
-  );
+  }, [text, attempt]);
   return {
     search,
     setSearch,
-    projects,
+    projects: result.items,
+    found: result.total,
     loading,
     error,
-    total: items.length,
     retry: () => setAttempt((value) => value + 1),
   };
 }

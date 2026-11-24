@@ -6,6 +6,7 @@ import { ArrowUpRight, Mail, Send } from "lucide-react";
 import { useAuth } from "../auth/hooks/useAuth.js";
 import { FormField } from "../../shared/components/FormField.jsx";
 import { useMessages } from "./useMessages.js";
+import { useDebouncedValue } from "../../shared/hooks/useDebouncedValue.js";
 import "./messages.css";
 
 export function MessagesPage() {
@@ -23,20 +24,27 @@ function MessagesContent({ session }) {
       ? requestedPage
       : 1;
   const recipient = params.get("destinataria") || "";
-  const { messages, contacts, sending, sendError, notice, send, retry } =
-    useMessages(session, page);
-  const [content, setContent] = useState("");
   const search = params.get("q") || "";
-  const setSearch = (value) => updateParam("q", value, true);
+  // La búsqueda la hace el backend en todos los mensajes, no solo en la página visible.
+  const text = useDebouncedValue(search);
+  const { messages, contacts, sending, sendError, notice, send, retry } =
+    useMessages(session, page, text, recipient);
+  const [content, setContent] = useState("");
+  const setSearch = (value) =>
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete("page");
+        if (value) next.set("q", value);
+        else next.delete("q");
+        return next;
+      },
+      { replace: true },
+    );
   const [localError, setLocalError] = useState("");
   const isOrganization = session.rol === "colectivo";
   const recipientData = contacts.data.find((item) => item.id === recipient);
-  const names = new Map(contacts.data.map((item) => [item.id, item.name]));
-  const visibleMessages = messages.data.filter((item) =>
-    item.contenido
-      .toLocaleLowerCase("es")
-      .includes(search.toLocaleLowerCase("es").trim()),
-  );
+  const visibleMessages = messages.data;
 
   function updateParam(key, value, replace = false) {
     setParams(
@@ -97,11 +105,11 @@ function MessagesContent({ session }) {
             )}
           </div>
           <FormField
-            label="Buscar en esta página"
+            label="Buscar en tus mensajes"
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscá una palabra del mensaje"
+            placeholder="Una palabra del mensaje o un nombre"
           />
           {messages.loading && (
             <LoadingSkeleton
@@ -118,21 +126,17 @@ function MessagesContent({ session }) {
               </button>
             </div>
           )}
-          {contacts.error && !isOrganization && (
-            <p className="form-note">
-              No pudimos cargar los nombres de las organizaciones. Los mensajes
-              siguen disponibles.
-            </p>
-          )}
           {!messages.loading &&
             !messages.error &&
             messages.data.length === 0 && (
               <div className="messages-empty">
                 <Mail size={33} aria-hidden="true" />
                 <h3>
-                  {page > 1
-                    ? "No hay mensajes en esta página."
-                    : "Tu bandeja todavía está vacía."}
+                  {text.trim()
+                    ? "No encontramos mensajes con esa búsqueda."
+                    : page > 1
+                      ? "No hay mensajes en esta página."
+                      : "Tu bandeja todavía está vacía."}
                 </h3>
                 <p>
                   {isOrganization
@@ -146,27 +150,19 @@ function MessagesContent({ session }) {
                 )}
               </div>
             )}
-          {!messages.loading &&
-            !messages.error &&
-            messages.data.length > 0 &&
-            visibleMessages.length === 0 && (
-              <p className="form-note" role="status">
-                No hay coincidencias en esta página. Probá otra palabra.
-              </p>
-            )}
           {!messages.loading && !messages.error && (
             <ul className="messages-list">
               {visibleMessages.map((item) => {
-                const otherId = isOrganization
-                  ? item.id_colaboradora
-                  : item.id_colectivo;
-                const id = typeof otherId === "object" ? otherId?._id : otherId;
+                // Cada mensaje trae el nombre de la otra parte.
+                const otherName = isOrganization
+                  ? item.colaboradora?.nombreFantasia
+                  : item.colectivo?.nombre;
                 return (
                   <li key={item._id}>
                     <article>
                       <h3>
                         {isOrganization ? "Para: " : "De: "}
-                        {names.get(id) ||
+                        {otherName ||
                           (isOrganization ? "Colaboradora" : "Organización")}
                       </h3>
                       <p>{item.contenido}</p>
@@ -226,7 +222,7 @@ function MessagesContent({ session }) {
               !contacts.error &&
               contacts.data.length === 0 && (
                 <p className="form-note">
-                  Todavía no hay colaboradoras registradas.
+                  No hay colaboradoras compatibles con tus búsquedas abiertas.
                 </p>
               )}
             {!contacts.loading &&

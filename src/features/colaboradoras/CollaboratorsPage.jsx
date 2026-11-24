@@ -1,6 +1,7 @@
 import { CollaboratorsSkeleton } from "./CollaboratorsSkeleton.jsx";
 import { Pagination } from "../../shared/components/Pagination.jsx";
-import { useClientPagination } from "../../shared/hooks/useClientPagination.js";
+import { useServerPagination } from "../../shared/hooks/useServerPagination.js";
+import { useDebouncedValue } from "../../shared/hooks/useDebouncedValue.js";
 import { SelectInput } from "../../shared/components/SelectInput.jsx";
 import { Link, useSearchParams } from "react-router-dom";
 import { useResource } from "../../shared/hooks/useResource.js";
@@ -8,14 +9,24 @@ import { ResourceFeedback } from "../../shared/components/ResourceFeedback.jsx";
 import { useAuth } from "../auth/hooks/useAuth.js";
 import { getCompatibleCollaborators } from "./collaboratorService.js";
 
+const PAGE_SIZE = 9;
+
 export function CollaboratorsPage() {
   const { session } = useAuth();
   const [params, setParams] = useSearchParams();
   const profileId = params.get("id_perfil") || "";
   const search = params.get("q") || "";
+  // El backend busca y pagina: se espera a que termine de escribir para no pedir por letra.
+  const text = useDebouncedValue(search);
+  const server = useServerPagination(PAGE_SIZE);
   const resource = useResource(
-    (signal) => getCompatibleCollaborators(session.id, profileId, signal),
-    [profileId, session.token],
+    (signal) =>
+      getCompatibleCollaborators(
+        session.id,
+        { profileId, q: text, page: server.page, limit: PAGE_SIZE },
+        signal,
+      ),
+    [profileId, text, server.page, session.token],
   );
   function update(key, value) {
     setParams(
@@ -28,33 +39,11 @@ export function CollaboratorsPage() {
       { replace: true },
     );
   }
-  const normalize = (text) =>
-    text
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
   const skillName = (id) =>
     resource.data?.skills.find((item) => item._id === String(id?._id || id))
       ?.titulo || "";
-  const list = (resource.data?.collaborators || []).filter((item) =>
-    normalize(
-      [
-        item.nombreFantasia,
-        item.presentacion,
-        ...(item.habilidades || []).map(skillName),
-        ...(item.perfilesCompatibles || []).flatMap((match) => [
-          match.proyecto.titulo,
-          match.perfil.descripcion,
-        ]),
-      ]
-        .filter(Boolean)
-        .join(" "),
-    ).includes(normalize(search)),
-  );
-  const pagination = useClientPagination(
-    list,
-    !resource.loading && !resource.error,
-  );
+  const list = resource.data?.collaborators || [];
+  const pagination = server.fromResult(resource.data);
   return (
     <section className="page-container wrap">
       <div className="page-head">
@@ -98,7 +87,7 @@ export function CollaboratorsPage() {
       {!resource.loading && !resource.error && (
         <>
           <p className="catalog-count" role="status">
-            {list.length} personas encontradas
+            {pagination.total} personas encontradas
           </p>
           <div
             className="project-grid"
@@ -106,7 +95,7 @@ export function CollaboratorsPage() {
             tabIndex={-1}
             aria-label="Resultados de colaboradoras"
           >
-            {pagination.items.map((item) => (
+            {list.map((item) => (
               <article
                 className="project-card project-card--linked"
                 key={item._id}
@@ -158,7 +147,7 @@ export function CollaboratorsPage() {
             resultsId="collaborator-results"
             label="Páginas de colaboradoras"
           />
-          {!list.length &&
+          {!pagination.total &&
             (resource.data.searches.length ? (
               <p className="empty-state">
                 No encontramos personas con esos criterios. Probá otra búsqueda

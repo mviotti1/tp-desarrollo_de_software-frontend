@@ -24,16 +24,26 @@ export async function getCollaborator(id, signal) {
 /*
 Directorio de una organización: las colaboradoras que encajan con alguna de sus búsquedas
 abiertas (GET /colaboradoras?compatibles=true), cada una con perfilesCompatibles. El backend
-lo pagina; acá se recorren todas las páginas porque la búsqueda por texto filtra en el
-navegador. Las opciones del filtro son las búsquedas abiertas propias, no los perfiles de todo
-el sistema.
+busca (q) y pagina; acá se pide solo la página que se muestra. Las opciones del filtro son las
+búsquedas abiertas propias, no los perfiles de todo el sistema.
 */
-export async function getCompatibleCollaborators(organizationId, profileId, signal) {
-  const [collaborators, skills, projects] = await Promise.all([
-    getAllPages("/colaboradoras", {
+export async function getCompatibleCollaborators(
+  organizationId,
+  { profileId, q = "", page = 1, limit = 9 } = {},
+  signal,
+) {
+  const text = q.trim();
+  const [response, skills, projects] = await Promise.all([
+    httpClient.get("/colaboradoras", {
       signal,
       requiresAuth: true,
-      params: { compatibles: true, ...(profileId ? { id_perfil: profileId } : {}) },
+      params: {
+        compatibles: true,
+        page,
+        limit,
+        ...(profileId ? { id_perfil: profileId } : {}),
+        ...(text ? { q: text } : {}),
+      },
     }),
     httpClient.get("/habilidades", { signal }).then(({ data }) => data.data),
     getAllPages(`/colectivos/${encodeURIComponent(organizationId)}/proyectos`, {
@@ -53,5 +63,11 @@ export async function getCompatibleCollaborators(organizationId, profileId, sign
           label: `${project.titulo} · ${profile.descripcion}`,
         })),
     );
-  return { collaborators, skills, searches };
+  return {
+    collaborators: response.data.data,
+    total: response.data.total ?? response.data.data.length,
+    totalPages: response.data.totalPages ?? 1,
+    skills,
+    searches,
+  };
 }

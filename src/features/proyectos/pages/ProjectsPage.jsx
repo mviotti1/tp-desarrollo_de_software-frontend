@@ -1,6 +1,5 @@
 import { ProjectCatalogSkeleton } from "../components/ProjectCatalogSkeleton.jsx";
 import { Pagination } from "../../../shared/components/Pagination.jsx";
-import { useClientPagination } from "../../../shared/hooks/useClientPagination.js";
 import { Link, useSearchParams } from "react-router-dom";
 import { useProjectCatalog } from "../hooks/useProjectCatalog.js";
 import { ResourceFeedback } from "../../../shared/components/ResourceFeedback.jsx";
@@ -13,11 +12,12 @@ export function ProjectsPage() {
   const q = params.get("q") || "";
   const compatible = params.get("compatibles") === "true";
   const own = params.get("propios") === "true" && session?.rol === "colectivo";
-  const { resource, list } = useProjectCatalog({ q, compatible, own, session });
-  const pagination = useClientPagination(
-    list,
-    !resource.loading && !resource.error,
-  );
+  const { resource, items, count, pagination } = useProjectCatalog({
+    q,
+    compatible,
+    own,
+    session,
+  });
   function update(key, value) {
     setParams(
       (current) => {
@@ -106,7 +106,7 @@ export function ProjectsPage() {
       {!resource.loading && !resource.error && (
         <>
           <p className="catalog-count" role="status">
-            {list.length}{" "}
+            {count}{" "}
             {own
               ? "proyectos de nuestra organización"
               : "proyectos con búsquedas abiertas"}
@@ -117,7 +117,7 @@ export function ProjectsPage() {
             tabIndex={-1}
             aria-label="Resultados de proyectos"
           >
-            {pagination.items.map((project) => (
+            {items.map((project) => (
               <ProjectCard key={project.id} project={project} />
             ))}
           </div>
@@ -126,7 +126,7 @@ export function ProjectsPage() {
             resultsId="project-results"
             label="Páginas de proyectos"
           />
-          {!list.length && (
+          {!count && (
             <p className="empty-state">
               No encontramos proyectos con esos criterios. Probá otra búsqueda.
             </p>

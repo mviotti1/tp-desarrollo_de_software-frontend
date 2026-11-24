@@ -8,7 +8,7 @@ import {
 import { getPanelProjects } from "../src/features/panel/panelService.js";
 import {
   getOrganizationProjects,
-  getProjects,
+  getProjectPage,
 } from "../src/features/proyectos/services/projectService.js";
 
 const originalAdapter = httpClient.defaults.adapter;
@@ -86,22 +86,41 @@ test("mi espacio de una colaboradora pide solo la primera página de proyectos c
   assert.equal(result.total, 7);
 });
 
-test("el catálogo recorre todas las páginas de /proyectos", async () => {
-  const pages = [];
+test("el catálogo pide una sola página al backend, con perfiles y organización incluidos", async () => {
+  const calls = [];
   httpClient.defaults.adapter = async (config) => {
-    if (config.url === "/proyectos") {
-      pages.push(config.params.page);
+    calls.push({ url: config.url, params: config.params });
+    if (config.url === "/proyectos")
       return response(
         config,
-        [{ _id: `p${config.params.page}`, titulo: `Proyecto ${config.params.page}`, id_colectivo: "o1", perfilesRequeridos: [] }],
-        { page: config.params.page, limit: 50, total: 3, totalPages: 3 },
+        [
+          {
+            _id: "p1",
+            titulo: "Proyecto 1",
+            id_colectivo: "o1",
+            colectivo: { _id: "o1", nombre: "Org" },
+            perfilesRequeridos: [
+              { _id: "f1", descripcion: "Frontend", estadoPostulaciones: "abiertas", habilidadesRequeridas: ["s1"] },
+            ],
+          },
+        ],
+        { page: 2, limit: 9, total: 10, totalPages: 2 },
       );
-    }
-    if (config.url === "/colectivos")
-      return response(config, [{ _id: "o1", nombre: "Org" }], { totalPages: 1 });
-    return response(config, []);
+    if (config.url === "/habilidades")
+      return response(config, [{ _id: "s1", titulo: "React" }]);
+    throw new Error(`Consulta inesperada: ${config.url}`);
   };
-  const projects = await getProjects();
-  assert.deepEqual(pages, [1, 2, 3]);
-  assert.deepEqual(projects.map((item) => item.title), ["Proyecto 1", "Proyecto 2", "Proyecto 3"]);
+  const result = await getProjectPage({ q: " react ", page: 2, limit: 9 });
+  assert.deepEqual(calls.find((call) => call.url === "/proyectos").params, {
+    abiertos: true,
+    page: 2,
+    limit: 9,
+    q: "react",
+  });
+  assert.equal(result.total, 10);
+  assert.equal(result.totalPages, 2);
+  assert.equal(result.items[0].organization, "Org");
+  assert.deepEqual(result.items[0].skills, ["React"]);
+  // Ya no baja /perfiles ni todas las páginas de /colectivos.
+  assert.deepEqual(calls.map((call) => call.url).sort(), ["/habilidades", "/proyectos"]);
 });

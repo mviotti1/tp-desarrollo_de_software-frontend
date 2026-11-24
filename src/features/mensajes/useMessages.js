@@ -6,7 +6,7 @@ import {
   sendMessage,
 } from "./messageService.js";
 
-export function useMessages(session, page) {
+export function useMessages(session, page, q = "", recipient = "") {
   const [messages, setMessages] = useState({
     loading: true,
     data: [],
@@ -36,7 +36,7 @@ export function useMessages(session, page) {
       totalPages: 0,
       error: "",
     });
-    getMessages(page, controller.signal)
+    getMessages(page, q, controller.signal)
       .then((result) => {
         if (!controller.signal.aborted)
           setMessages({ loading: false, ...result, error: "" });
@@ -52,12 +52,12 @@ export function useMessages(session, page) {
           });
       });
     return () => controller.abort();
-  }, [session.token, page, attempt]);
+  }, [session.token, page, q, attempt]);
 
   useEffect(() => {
     const controller = new AbortController();
     setContacts({ loading: true, data: [], error: "" });
-    getCorrespondents(session.rol, controller.signal)
+    getCorrespondents(session.rol, recipient, controller.signal)
       .then((data) => {
         if (!controller.signal.aborted)
           setContacts({ loading: false, data, error: "" });
@@ -67,7 +67,7 @@ export function useMessages(session, page) {
           setContacts({ loading: false, data: [], error: apiError(error) });
       });
     return () => controller.abort();
-  }, [session.token, session.rol, attempt]);
+  }, [session.token, session.rol, recipient, attempt]);
 
   async function send(recipient, content) {
     if (busy.current || session.rol !== "colectivo") return false;
