@@ -162,7 +162,7 @@ test("catálogo compartido de colectivos recorre todas las páginas", async () =
   assert.deepEqual(pages, [1, 2]);
 });
 
-test("mi perfil obtiene la cuenta privada sin depender del catálogo de perfiles buscados", async () => {
+test("mi perfil obtiene la cuenta propia por id, sin bajar el listado de colaboradoras", async () => {
   const claims = {
     sub: "c1",
     rol: "colaboradora",
@@ -177,17 +177,27 @@ test("mi perfil obtiene la cuenta privada sin depender del catálogo de perfiles
   const calls = [];
   httpClient.defaults.adapter = async (config) => {
     calls.push(config.url);
-    if (config.url === "/colaboradoras") {
+    if (config.url === "/colaboradoras/c1") {
       assert.ok(config.headers.Authorization);
-      return response(config, [
-        { _id: "c2" },
-        { _id: "c1", nombreFantasia: "Mi cuenta" },
-      ]);
+      return response(config, { _id: "c1", nombreFantasia: "Mi cuenta" });
     }
     if (config.url === "/habilidades") return response(config, []);
     throw new Error(`Consulta inesperada: ${config.url}`);
   };
   const result = await getMyProfile(session);
   assert.equal(result.person.nombreFantasia, "Mi cuenta");
-  assert.deepEqual(calls.sort(), ["/colaboradoras", "/habilidades"]);
+  assert.deepEqual(calls.sort(), ["/colaboradoras/c1", "/habilidades"]);
+});
+
+test("mi perfil de organización se obtiene por id, sin recorrer las páginas de colectivos", async () => {
+  const calls = [];
+  httpClient.defaults.adapter = async (config) => {
+    calls.push(config.url);
+    if (config.url === "/colectivos/o1")
+      return response(config, { _id: "o1", nombre: "Mi organización" });
+    throw new Error(`Consulta inesperada: ${config.url}`);
+  };
+  const result = await getMyProfile({ id: "o1", rol: "colectivo" });
+  assert.equal(result.person.nombre, "Mi organización");
+  assert.deepEqual(calls, ["/colectivos/o1"]);
 });

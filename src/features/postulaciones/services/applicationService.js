@@ -1,4 +1,5 @@
 import { httpClient } from "../../../shared/api/httpClient.js";
+import { getCollaborator } from "../../colaboradoras/collaboratorService.js";
 
 const idOf = (value) => String(value?._id || value);
 const base = (projectId, profileId) =>
@@ -17,14 +18,13 @@ export function buildApplicantSkills(collaborator, catalog) {
 }
 
 export async function getApplicant(session, signal) {
-  const [people, skills, collaborations] = await Promise.all([
-    httpClient.get("/colaboradoras", { signal, requiresAuth: true }),
-    httpClient.get("/habilidades", { signal }),
-    httpClient.get("/colaboraciones", { signal, requiresAuth: true }),
-  ]);
-  const collaborator = people.data.data.find(
-    (person) => idOf(person._id) === session.id,
-  );
+  // people sigue siendo el listado: el equipo del proyecto lo usa para mostrar nombres.
+  const [{ person: collaborator, skills: catalog }, people, collaborations] =
+    await Promise.all([
+      getCollaborator(session.id, signal),
+      httpClient.get("/colaboradoras", { signal, requiresAuth: true }),
+      httpClient.get("/colaboraciones", { signal, requiresAuth: true }),
+    ]);
   if (!collaborator)
     throw new Error("No encontramos el perfil asociado a tu cuenta.");
   return {
@@ -33,7 +33,7 @@ export async function getApplicant(session, signal) {
       _id,
       nombreFantasia,
     })),
-    skills: buildApplicantSkills(collaborator, skills.data.data),
+    skills: buildApplicantSkills(collaborator, catalog),
     collaborations: collaborations.data.data,
   };
 }

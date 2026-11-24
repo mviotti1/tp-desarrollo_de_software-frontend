@@ -52,7 +52,6 @@ export function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/mi-espacio" element={<MySpacePage />} />
             <Route path="/mi-perfil" element={<MyProfilePage />} />
-            <Route path="/colaboradoras" element={<CollaboratorsPage />} />
             <Route
               path="/colaboradoras/:id"
               element={<CollaboratorDetailPage />}
@@ -63,6 +62,7 @@ export function App() {
           </Route>
           <Route element={<ProtectedRoute roles={["colectivo"]} />}>
             <Route path="/proyectos/nuevo" element={<CreateProjectPage />} />
+            <Route path="/colaboradoras" element={<CollaboratorsPage />} />
           </Route>
           <Route
             path="*"

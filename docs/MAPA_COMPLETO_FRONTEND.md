@@ -150,7 +150,7 @@ Dibuja la portada: presentación, enlaces para explorar/sumarse, ilustración, b
 | Archivo | Qué dibuja o prepara | Botones y efectos |
 | --- | --- | --- |
 | `src/features/proyectos/components/ProjectCard.jsx` | Tarjeta de catálogo/portada: símbolo/color, estado de búsqueda, organización, título, descripción, skills y cantidad de perfiles abiertos. | Enlace real que cubre la tarjeta y abre el detalle. Recibe un proyecto adaptado; no carga datos ni escribe en API. |
-| `src/features/proyectos/components/ProfileManagement.jsx` | Bloque del dueño: agregar/editar perfil, lista de perfiles asociados, selector de existentes y confirmaciones. | Agregar/Editar abre ProfileForm; Desasociar quita relación; Eliminar elimina el perfil compartido; Asociar utiliza el catálogo. Las operaciones se delegan al hook. |
+| `src/features/proyectos/components/ProfileManagement.jsx` | Bloque del dueño: agregar/editar perfil, lista de perfiles asociados, selector de existentes y confirmaciones. | Agregar/Editar abre ProfileForm; Desasociar quita relación; Eliminar elimina el perfil del proyecto (cada perfil pertenece a un solo proyecto); Asociar utiliza el catálogo. Las operaciones se delegan al hook. |
 | `src/features/proyectos/components/ProjectProgress.jsx` | Porcentaje acumulado, barra, explicación, enlaces válidos HTTP/HTTPS e historial ordenado. `preview` limita registros a tres y enlaza a historial completo. | Dueño puede Registrar, Editar o Eliminar avance mediante LogForm/ConfirmDialog. Visitante/persona solo consulta. No suma los porcentajes históricos. |
 | `src/features/proyectos/components/LogForm.jsx` | Formulario de porcentaje, fecha, hitos y enlaces de sistema/repositorio, con Guardar/Cancelar. | Convierte valores en DTO de logro, valida 0–100 y llama `onSubmit`. No decide si es POST/PATCH ni hace HTTP. |
 
@@ -178,7 +178,7 @@ Funciones de `projectDetailService.js`:
 
 | Función | Acción / endpoint |
 | --- | --- |
-| `getProjectById` | GET `/proyectos` y búsqueda del ID en el array: no inventa un GET individual que la API no tiene. |
+| `getProjectById` | GET `/proyectos/:id`; un 404 se muestra como proyecto inexistente o no disponible. |
 | `getProfileCatalog` | GET `/perfiles`, para crear/elegir/asociar perfiles. |
 | `getProjectDetail` | Proyecto más GET `/proyectos/:id/perfiles`, `/colaboraciones`, `/logros`, GET habilidades y nombre del colectivo. Devuelve un objeto con todas esas partes. |
 | `getProjectHistory` | Proyecto más logros y nombre del colectivo; evita pedir el resto del detalle. Un fallo del catálogo opcional de nombres no debe ocultar el proyecto. |

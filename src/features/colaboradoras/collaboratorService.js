@@ -1,14 +1,22 @@
 import { httpClient } from "../../shared/api/httpClient.js";
 
-export async function getCollaboratorAccount(id, signal) {
-  const [people, skills] = await Promise.all([
-    httpClient.get("/colaboradoras", { signal, requiresAuth: true }),
+// Una colaboradora por id. Si no existe (404) person es null. El backend decide si
+// incluye los datos de contacto según quién pregunta.
+export async function getCollaborator(id, signal) {
+  const [person, skills] = await Promise.all([
+    httpClient
+      .get(`/colaboradoras/${encodeURIComponent(id)}`, {
+        signal,
+        requiresAuth: true,
+      })
+      .then(({ data }) => data.data)
+      .catch((error) => {
+        if (error.response?.status === 404) return null;
+        throw error;
+      }),
     httpClient.get("/habilidades", { signal }),
   ]);
-  return {
-    person: people.data.data.find((item) => String(item._id) === id),
-    skills: skills.data.data,
-  };
+  return { person, skills: skills.data.data };
 }
 
 export async function getCollaborators(profileId, signal) {

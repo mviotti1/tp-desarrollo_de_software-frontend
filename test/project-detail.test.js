@@ -43,16 +43,38 @@ const response = (config, data) => ({
   status: 200,
   data: { status: "success", data },
 });
-test("detalle usa catálogo y subrecursos públicos, sin inventar GET individual", async () => {
+test("detalle pide el proyecto y su organización por id, sin bajar los listados", async () => {
   const calls = [];
   httpClient.defaults.adapter = async (config) => {
     calls.push(config.url);
-    return response(config, config.url === "/proyectos" ? [{ _id: "p1" }] : []);
+    if (config.url === "/proyectos/p1")
+      return response(config, { _id: "p1", id_colectivo: "o1" });
+    if (config.url === "/colectivos/o1")
+      return response(config, { _id: "o1", nombre: "Organización" });
+    return response(config, []);
   };
   const detail = await getProjectDetail("p1");
   assert.equal(detail.project._id, "p1");
+  assert.equal(detail.organization.nombre, "Organización");
   assert.ok(calls.includes("/proyectos/p1/perfiles"));
-  assert.ok(!calls.includes("/proyectos/p1"));
+  assert.ok(!calls.includes("/proyectos"));
+  assert.ok(!calls.includes("/colectivos"));
+});
+
+test("un proyecto inexistente (404) muestra que no está disponible", async () => {
+  httpClient.defaults.adapter = async (config) => {
+    throw new AxiosError(
+      "No encontrado",
+      "ERR_BAD_REQUEST",
+      config,
+      {},
+      { status: 404, config, data: { message: "No existe el proyecto" } },
+    );
+  };
+  await assert.rejects(
+    getProjectDetail("p9"),
+    /Este proyecto no existe o ya no está disponible/,
+  );
 });
 
 test("página de avances usa logros y organización existentes sin cargar perfiles innecesarios", async () => {
@@ -60,10 +82,10 @@ test("página de avances usa logros y organización existentes sin cargar perfil
   httpClient.defaults.adapter = async (config) => {
     calls.push(config.url);
     const data =
-      config.url === "/proyectos"
-        ? [{ _id: "p1", id_colectivo: "o1" }]
-        : config.url === "/colectivos"
-          ? [{ _id: "o1", nombre: "Organización" }]
+      config.url === "/proyectos/p1"
+        ? { _id: "p1", id_colectivo: "o1" }
+        : config.url === "/colectivos/o1"
+          ? { _id: "o1", nombre: "Organización" }
           : [{ _id: "l1", porcentajeConcrecion: 25 }];
     return response(config, data);
   };
@@ -71,16 +93,20 @@ test("página de avances usa logros y organización existentes sin cargar perfil
   assert.equal(result.organization.nombre, "Organización");
   assert.equal(result.logs[0].porcentajeConcrecion, 25);
   assert.deepEqual(calls.sort(), [
-    "/colectivos",
-    "/proyectos",
+    "/colectivos/o1",
+    "/proyectos/p1",
     "/proyectos/p1/logros",
   ]);
 });
 
-test("un error del catálogo de organizaciones no oculta el proyecto ni sus avances", async () => {
+test("un error al cargar la organización no oculta el proyecto ni sus avances", async () => {
   httpClient.defaults.adapter = async (config) => {
-    if (config.url === "/colectivos") throw new Error("Catálogo no disponible");
-    return response(config, config.url === "/proyectos" ? [{ _id: "p1" }] : []);
+    if (config.url === "/colectivos/o1")
+      throw new Error("Organización no disponible");
+    return response(
+      config,
+      config.url === "/proyectos/p1" ? { _id: "p1", id_colectivo: "o1" } : [],
+    );
   };
   const result = await getProjectHistory("p1");
   assert.equal(result.project._id, "p1");

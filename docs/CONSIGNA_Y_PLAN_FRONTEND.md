@@ -24,7 +24,7 @@ Revisión de edición: 21/11/2026. Fuente: tercera entrega del TP integrador Có
 - **a. Organización:** desde /mi-perfil, Editar organización precarga descripción, ubicación y tipo; guarda con PUT /colectivos/:id y muestra la respuesta del servidor. El nombre de la organización, usuario y contraseña no se editan.
 - **b. Colaboradora:** desde /mi-perfil, Editar mi perfil permite nombre de fantasía, nombre/apellido, presentación, pronombres, habilidades y preferencia de mensajes/avisos. Guarda con PUT /colaboradoras/:id; no envía cuentaGit ni credenciales.
 - Los PUT son reemplazos completos: siempre se mandan todos los campos editables, incluidos los opcionales sin modificar. Las habilidades se convierten de ObjectIds a códigos usando el catálogo real; si alguna no puede resolverse se bloquea el guardado para evitar pérdidas.
-- La precarga sigue usando getMyProfile, con listado paginado de colectivos o cuenta privada de colaboradora y su catálogo. No hay GET individual de estas entidades.
+- La precarga usa getMyProfile, que pide la cuenta propia por id: GET /colectivos/:id o GET /colaboradoras/:id (con su catálogo de habilidades).
 - **c. CRUD de proyectos:** sigue pendiente la edición general y eliminación por HTTP. PATCH /proyectos/:id solo modifica finalizado; no reemplaza la edición de título/descripción. Este límite es independiente de los nuevos PUT de cuenta.
 
 La edición trata errores por campo del 400, sesión expirada, permisos y catálogo de localidades no disponible. Conserva el borrador ante errores y ofrece reintento. Los permisos definitivos los controla el backend: rol y coincidencia entre :id y sub del token.

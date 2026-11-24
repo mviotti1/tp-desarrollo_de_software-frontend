@@ -13,7 +13,6 @@ export function ProfileManagement({
   owner,
   applicant,
   onChanged,
-  sharedProfileIds = [],
 }) {
   const [confirmation, setConfirmation] = useState(null);
   const {
@@ -29,7 +28,6 @@ export function ProfileManagement({
     profiles,
     skills,
     onChanged,
-    sharedProfileIds,
   });
   const editor = editing && (
     <div className="profile-inline-editor">
@@ -42,7 +40,7 @@ export function ProfileManagement({
         </>
       ) : (
         <ProfileForm
-          key={editing._id || editing.source?._id || "nuevo"}
+          key={editing._id || "nuevo"}
           initialValue={initialValue}
           skills={skills}
           onSubmit={submit}
@@ -88,9 +86,7 @@ export function ProfileManagement({
             owner={owner}
             applicant={applicant}
             pending={action.pending}
-            shared={sharedProfileIds.includes(String(profile._id))}
             onEdit={() => setEditing(profile)}
-            onCopy={() => setEditing({ source: profile })}
             onDetach={() => setConfirmation({ type: "detach", profile })}
             onDelete={() => setConfirmation({ type: "delete", profile })}
           >

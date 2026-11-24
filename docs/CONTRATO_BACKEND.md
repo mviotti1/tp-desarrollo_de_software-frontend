@@ -173,7 +173,7 @@ Rol colaboradora. Obligatorios: nombreFantasia, habilidades (mínimo un código 
 
 **PUT reemplaza todos los campos editables.** Omitir un opcional de colaboradora lo elimina (null/[]). El adapter incluye siempre los opcionales actuales, incluso sin cambios; vaciarlos explícitamente desde el formulario representa quitarlos. Las lecturas de habilidades vuelven con IDs; el adapter resuelve los códigos desde skills y bloquea si falta una correspondencia.
 
-No existe GET /colectivos/:id ni GET /colaboradoras/:id. Se reutiliza getMyProfile(session, signal) y sus consultas existentes; no se inventan rutas individuales. La respuesta exitosa actualiza el perfil en pantalla y el formulario al reabrirlo. La sesión sigue vigente: no se refresca JWT porque ni sub ni cuentaGit cambian.
+La precarga usa getMyProfile(session, signal), que pide la cuenta propia con GET /colectivos/:id o GET /colaboradoras/:id. La respuesta exitosa actualiza el perfil en pantalla y el formulario al reabrirlo. La sesión sigue vigente: no se refresca JWT porque ni sub ni cuentaGit cambian.
 
 Errores de validación: `{ status: "fail"|"error", message, details?: [{campo,mensaje}], timestamp }`. El hook conserva el mensaje global de apiError y también los detalles por campo. Ante 400/403/404/500 conserva el borrador y permite corregir/reintentar. Ante 401 el interceptor existente limpia la sesión.
 
@@ -182,7 +182,7 @@ Errores de validación: `{ status: "fail"|"error", message, details?: [{campo,me
 - El reemplazo total hace que omitir un opcional borre información. Es parte del contrato, no se sustituye por un PATCH inventado; conviene que quede explícito en Swagger y con pruebas de regresión del servidor.
 - La asimetría entre habilidades enviadas por código y devueltas por ID exige cargar el catálogo para editar sin pérdida. La UI bloquea referencias no resolubles; una respuesta con ambos identificadores simplificaría el cliente, sin asumirla ahora.
 - Una caída del servicio geográfico puede impedir guardar también descripción/tipo aunque la localidad siga igual. Se conserva el formulario; la validación y disponibilidad del catálogo siguen siendo responsabilidad del servidor.
-- No existe GET individual propio y se necesita consultar listados para precargar. Se respeta el camino existente; no se agrega un endpoint /me desde el cliente.
+- Existen GET /colaboradoras/:id (con token; los datos de contacto dependen de quién pregunta), GET /colectivos/:id y GET /proyectos/:id (públicos). El frontend los usa para Mi perfil, el detalle de colaboradora, el detalle y los avances de proyecto y la postulación.
 
 
 ### Verificación frontend de esta actualización

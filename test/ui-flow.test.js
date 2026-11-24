@@ -38,6 +38,16 @@ const initialProfile = {
   tipoCompromiso: { tipo: "horas_semanales", horas: 4 },
   modalidadColaboracion: "gratuita",
 };
+const simulatedOrganizations = [{ _id: "o1", nombre: "Organización comunidad" }];
+const simulatedCollaborators = [
+  {
+    _id: "c1",
+    nombreFantasia: "Colaboradora",
+    cuentaGit: "prueba",
+    habilidades: ["s1"],
+    aceptaNotificaciones: true,
+  },
+];
 const session = (rol) => ({
   token: `header.${Buffer.from(JSON.stringify({ sub: rol === "colectivo" ? "o1" : "c1", usuario: "cuenta-prueba", rol, exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url")}.signature`,
   rol,
@@ -257,6 +267,22 @@ function setup(rol, path, beforeResponse) {
         (item) => item._id === config.url.split("/").at(-1),
       );
       collaborations = collaborations.filter((item) => item._id !== data._id);
+    } else if (
+      config.method === "get" &&
+      /^\/(proyectos|colectivos|colaboradoras)\/[^/]+$/.test(config.url)
+    ) {
+      // Detalle por id: mismos datos que los listados simulados, o 404.
+      const [, resource, id] = config.url.split("/");
+      const catalog = {
+        proyectos: projects,
+        colectivos: simulatedOrganizations,
+        colaboradoras: simulatedCollaborators,
+      }[resource];
+      data = catalog.find((item) => item._id === id);
+      if (!data)
+        throw Object.assign(new Error("Not found"), {
+          response: { status: 404, data: { message: "No existe" } },
+        });
     } else if (config.url === "/colaboraciones") data = collaborations;
     else if (config.url.endsWith("/colaboraciones"))
       data = collaborations.map((item) => ({
@@ -266,18 +292,8 @@ function setup(rol, path, beforeResponse) {
     else if (config.url === "/proyectos") data = projects;
     else if (config.url === "/perfiles") data = profiles;
     else if (config.url === "/habilidades") data = skillCatalog;
-    else if (config.url === "/colectivos")
-      data = [{ _id: "o1", nombre: "Organización comunidad" }];
-    else if (config.url === "/colaboradoras")
-      data = [
-        {
-          _id: "c1",
-          nombreFantasia: "Colaboradora",
-          cuentaGit: "prueba",
-          habilidades: ["s1"],
-          aceptaNotificaciones: true,
-        },
-      ];
+    else if (config.url === "/colectivos") data = simulatedOrganizations;
+    else if (config.url === "/colaboradoras") data = simulatedCollaborators;
     else if (config.url.endsWith("/perfiles"))
       data = profiles.filter((profile) =>
         projects
@@ -579,6 +595,32 @@ test("navegación de organización permite recorrer todas sus pantallas", async 
     ),
     false,
   );
+});
+
+test("el directorio de colaboradoras es solo para organizaciones, aunque se escriba la URL", async () => {
+  setup("colaboradora", "/colaboradoras");
+  await ui.screen.findByRole("heading", {
+    name: "Esta sección es para otro tipo de cuenta.",
+    level: 1,
+  });
+  assert.equal(
+    ui.screen.queryByRole("heading", { name: "Talento para hacer equipo." }),
+    null,
+  );
+  assert.equal(
+    calls.some((call) => call.url === "/colaboradoras"),
+    false,
+  );
+});
+
+test("colaboradora puede abrir el perfil público de otra persona sin volver al directorio", async () => {
+  setup("colaboradora", "/colaboradoras/c1");
+  await ui.screen.findByRole("heading", { name: "Colaboradora", level: 1 });
+  assert.equal(
+    ui.screen.queryByRole("link", { name: "← Volver a las colaboradoras" }),
+    null,
+  );
+  assert.ok(calls.some((call) => call.url === "/colaboradoras/c1"));
 });
 
 test("colaboradora recorre sus pantallas sin el directorio ni controles exclusivos de organización", async () => {
@@ -1338,6 +1380,12 @@ function setupProfileEditing(role, options = {}) {
     if (config.url === "/colaboradoras") return reply(config, [person]);
     if (config.url === "/colectivos")
       return reply(config, role === "colectivo" ? [person] : []);
+    // Mi perfil carga la cuenta propia por id.
+    if (
+      config.method === "get" &&
+      /^\/(colaboradoras|colectivos)\/[^/]+$/.test(config.url)
+    )
+      return reply(config, person);
     return fallback(config);
   };
   return { user, writes };
