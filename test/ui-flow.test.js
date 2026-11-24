@@ -269,6 +269,20 @@ function setup(rol, path, beforeResponse) {
       collaborations = collaborations.filter((item) => item._id !== data._id);
     } else if (
       config.method === "get" &&
+      /^\/colectivos\/[^/]+\/proyectos$/.test(config.url)
+    ) {
+      // Proyectos de una organización, con sus perfiles completos como los devuelve el backend.
+      const organizationId = config.url.split("/")[2];
+      data = projects
+        .filter((project) => project.id_colectivo === organizationId)
+        .map((project) => ({
+          ...project,
+          perfilesRequeridos: (project.perfilesRequeridos || [])
+            .map((id) => profiles.find((profile) => profile._id === id))
+            .filter(Boolean),
+        }));
+    } else if (
+      config.method === "get" &&
       /^\/(proyectos|colectivos|colaboradoras)\/[^/]+$/.test(config.url)
     ) {
       // Detalle por id: mismos datos que los listados simulados, o 404.
