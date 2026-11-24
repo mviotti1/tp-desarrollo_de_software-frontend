@@ -7,7 +7,7 @@ Fecha: 16/11/2026. Implementaciones publicadas en feature/componentes-compartido
 - Colaboradora: mensajes completos en Avisos, separados de novedades y con búsqueda en query params. No hay conversación ni sección independiente de Mensajes.
 - Organización: Avisos incluye postulaciones pendientes reales con enlace directo a proyecto/perfil; Mis colaboraciones se sustituye por gestión dentro del proyecto.
 - Detalle de proyecto: equipo al comienzo, postulaciones arriba y compactas, perfiles con detalles desplegables y acciones dentro de cada tarjeta. Se conserva confirmación para aceptar, rechazar y desvincular.
-- Perfiles nuevos basados en modelos crean copias con ID nuevo. Un perfil pertenece a un solo proyecto: el backend rechaza con 409 crear o asociar un perfil que ya usa otro proyecto, y los perfiles que estaban compartidos se separaron en la base con sus postulaciones y colaboraciones.
+- Crear proyecto solo permite crear perfiles propios (se quitó "Usar un perfil como modelo"). Un perfil pertenece a un solo proyecto: el backend rechaza con 409 crear o asociar un perfil que ya usa otro proyecto, y los perfiles que estaban compartidos se separaron en la base con sus postulaciones y colaboraciones.
 - Componentes reutilizables con MUI y Emotion para tarjetas, botones, acordeones, solapas, skeletons y selector de localidades. Se conserva el estilo crema y verde de la aplicación.
 - Navegación móvil con menú lateral derecho, cierre por Escape/fondo y salida dentro del menú. Sin solapas en varias filas ni scroll horizontal.
 - Localidad integra buscador y listado en un solo campo con filtrado inmediato y selección por teclado. Provincia sigue siendo un filtro opcional. Solo una opción válida aporta ID al registro.

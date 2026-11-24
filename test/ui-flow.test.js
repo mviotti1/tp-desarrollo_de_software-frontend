@@ -758,45 +758,17 @@ test("una colaboradora que ya participa recibe acceso a su colaboración sin nue
   );
 });
 
-test("crear proyecto copia un modelo en un perfil independiente", async () => {
-  const user = setup("colectivo", "/proyectos/nuevo");
+test("crear proyecto solo crea perfiles propios, sin catálogo de modelos", async () => {
+  setup("colectivo", "/proyectos/nuevo");
   await ui.screen.findByLabelText("Nombre del perfil");
-  await user.click(
-    ui.screen.getByRole("button", { name: "Usar un perfil como modelo" }),
-  );
-  await user.click(
-    ui.screen.getByRole("combobox", { name: "Modelo de perfil" }),
-  );
-  await user.click(
-    await ui.screen.findByRole("option", { name: "Frontend", exact: true }),
-  );
-  await user.click(
-    ui.screen.getByRole("button", { name: "Crear copia para el proyecto" }),
-  );
-  await ui.screen.findByText("1 perfil listo para asociar");
-  await user.type(
-    ui.screen.getByLabelText("Título del proyecto"),
-    "Proyecto con perfil reutilizado",
-  );
-  await user.type(
-    ui.screen.getByLabelText("Descripción", { exact: true }),
-    "Una nueva causa",
-  );
-  await user.click(
-    ui.screen.getByRole("button", { name: "Publicar proyecto" }),
-  );
-  await ui.screen.findByRole("heading", {
-    level: 1,
-    name: "Proyecto con perfil reutilizado",
-  });
   assert.equal(
-    calls.some((call) => call.method === "post" && call.url === "/perfiles"),
-    true,
+    ui.screen.queryByRole("button", { name: "Usar un perfil como modelo" }),
+    null,
   );
-  assert.deepEqual(
-    calls.find((call) => call.method === "post" && call.url === "/proyectos")
-      .body.perfilesRequeridos,
-    ["f2"],
+  // Ya no baja todos los perfiles del sistema para ofrecerlos como modelo.
+  assert.equal(
+    calls.some((call) => call.method === "get" && call.url === "/perfiles"),
+    false,
   );
 });
 
@@ -841,27 +813,8 @@ test("perfil nuevo usa el catálogo y no ofrece crear habilidades", async () => 
       name: "Quitar Desarrollo con Kotlin de esta selección",
     }),
   );
-  await user.click(
-    ui.screen.getByRole("button", { name: "Usar un perfil como modelo" }),
-  );
-  await user.click(
-    ui.screen.getByRole("combobox", { name: "Modelo de perfil" }),
-  );
-  await user.click(
-    await ui.screen.findByRole("option", {
-      name: "Desarrollo con Kotlin",
-      exact: true,
-    }),
-  );
-  await user.click(
-    ui.screen.getByRole("button", { name: "Crear copia para el proyecto" }),
-  );
-  await ui.screen.findByText("1 perfil listo para asociar");
-  assert.equal(
-    calls.filter((call) => call.method === "post" && call.url === "/perfiles")
-      .length,
-    2,
-  );
+  assert.equal(ui.screen.queryByText("1 perfil listo para asociar"), null);
+  // Quitar de la selección no borra el perfil en el backend.
   assert.equal(
     calls.some((call) => call.method === "delete"),
     false,

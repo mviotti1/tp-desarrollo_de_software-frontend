@@ -1,9 +1,7 @@
-import { LoadingSkeleton } from "../../../shared/components/LoadingSkeleton.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { FormField } from "../../../shared/components/FormField.jsx";
-import { SelectInput } from "../../../shared/components/SelectInput.jsx";
 import { ProfileForm } from "../../perfiles/ProfileForm.jsx";
 import { useCreateProject } from "../hooks/useCreateProject.js";
 import "../styles/create-project.css";
@@ -11,7 +9,6 @@ import "../styles/create-project.css";
 export function CreateProjectPage() {
   const {
     skills,
-    existingProfiles,
     loading,
     catalogError,
     savedProfiles,
@@ -19,14 +16,11 @@ export function CreateProjectPage() {
     projectPending,
     error,
     addProfile,
-    addExistingProfile,
     removeSelectedProfile,
     createProject,
     retry,
   } = useCreateProject();
-  const [profileMode, setProfileMode] = useState("new");
   const [editorOpen, setEditorOpen] = useState(true);
-  const [selectedExisting, setSelectedExisting] = useState("");
   const [formVersion, setFormVersion] = useState(0);
   const selectionRef = useRef(null);
   const focusSelection = useRef(false);
@@ -38,10 +32,7 @@ export function CreateProjectPage() {
   }, [savedProfiles.length]);
   const navigate = useNavigate();
   const busy = profilePending || projectPending;
-  const editingNew = profileMode === "new" && editorOpen;
-  const availableProfiles = existingProfiles.filter(
-    (profile) => !savedProfiles.some((item) => item._id === profile._id),
-  );
+  const editingNew = editorOpen;
   async function submitProject(event) {
     event.preventDefault();
     if (busy || editingNew) return;
@@ -109,8 +100,7 @@ export function CreateProjectPage() {
               )}
               {editingNew && (
                 <p className="form-note">
-                  Guardá el perfil nuevo o elegí uno existente antes de
-                  publicar.
+                  Guardá el perfil antes de publicar el proyecto.
                 </p>
               )}
               {!savedProfiles.length && !editingNew && (
@@ -136,8 +126,8 @@ export function CreateProjectPage() {
         >
           <h2 id="new-profiles-title">El equipo que buscan</h2>
           <p>
-            Creá un perfil propio o usá uno del catálogo como modelo. Cada
-            perfil agregado tendrá su propia identidad para este proyecto.
+            Agregá los perfiles que necesita el proyecto. Cada perfil pertenece
+            solo a este proyecto.
           </p>
           {savedProfiles.length > 0 && (
             <div
@@ -157,11 +147,7 @@ export function CreateProjectPage() {
                 {savedProfiles.map((profile) => (
                   <li key={profile._id}>
                     <strong>{profile.descripcion}</strong>
-                    <span>
-                      {profile.origin === "existing"
-                        ? "Elegido del catálogo"
-                        : "Perfil nuevo guardado"}
-                    </span>
+                    <span>Perfil guardado</span>
                     <button
                       type="button"
                       className="small-link remove-selection"
@@ -176,28 +162,6 @@ export function CreateProjectPage() {
               </ul>
             </div>
           )}
-          <div
-            className="profile-mode-switch"
-            role="group"
-            aria-label="Cómo agregar un perfil"
-          >
-            <button
-              type="button"
-              aria-pressed={profileMode === "new"}
-              disabled={busy}
-              onClick={() => setProfileMode("new")}
-            >
-              Crear un perfil nuevo
-            </button>
-            <button
-              type="button"
-              aria-pressed={profileMode === "existing"}
-              disabled={busy}
-              onClick={() => setProfileMode("existing")}
-            >
-              Usar un perfil como modelo
-            </button>
-          </div>
           {catalogError && (
             <div className="form-error" role="alert">
               <p>{catalogError}</p>
@@ -206,97 +170,32 @@ export function CreateProjectPage() {
               </button>
             </div>
           )}
-          {!catalogError && (
-            <>
-              <div
-                hidden={profileMode !== "existing"}
-                className="existing-profile-picker"
+          {!catalogError &&
+            (editorOpen ? (
+              <ProfileForm
+                loadingSkills={loading}
+                key={formVersion}
+                skills={skills}
+                onSubmit={submitProfile}
+                pending={loading || profilePending || projectPending}
+                submitLabel="Guardar y agregar este perfil"
+                onCancel={
+                  savedProfiles.length ? () => setEditorOpen(false) : undefined
+                }
+              />
+            ) : (
+              <button
+                className="filter"
+                type="button"
+                disabled={busy}
+                onClick={() => setEditorOpen(true)}
               >
-                <p className="muted-copy">
-                  Se creará una copia independiente para este proyecto. Los
-                  cambios no modificarán el perfil usado como modelo.
-                </p>
-                {loading && (
-                  <LoadingSkeleton
-                    label="Cargando modelos de perfil…"
-                    variant="field"
-                  />
-                )}
-                <div hidden={loading}>
-                  <FormField label="Modelo de perfil">
-                    {(props) => (
-                      <SelectInput
-                        {...props}
-                        value={selectedExisting}
-                        onValueChange={setSelectedExisting}
-                        disabled={busy || !availableProfiles.length}
-                      >
-                        <option value="">Elegí un modelo guardado</option>
-                        {availableProfiles.map((profile) => (
-                          <option key={profile._id} value={profile._id}>
-                            {profile.descripcion}
-                            {profile.estadoPostulaciones === "cerradas"
-                              ? " · Búsqueda cerrada"
-                              : ""}
-                          </option>
-                        ))}
-                      </SelectInput>
-                    )}
-                  </FormField>
-                </div>
-                {!loading && !availableProfiles.length && (
-                  <p className="form-note">
-                    No quedan perfiles para agregar del catálogo. Podés crear
-                    uno nuevo.
-                  </p>
-                )}
-                <button
-                  className="button button-small"
-                  type="button"
-                  disabled={busy || !selectedExisting}
-                  onClick={async () => {
-                    focusSelection.current = true;
-                    if (await addExistingProfile(selectedExisting))
-                      setSelectedExisting("");
-                  }}
-                >
-                  Crear copia para el proyecto
-                </button>
-              </div>
-              {editorOpen ? (
-                <div hidden={profileMode !== "new"}>
-                  <ProfileForm
-                    loadingSkills={loading}
-                    key={formVersion}
-                    skills={skills}
-                    onSubmit={submitProfile}
-                    pending={loading || profilePending || projectPending}
-                    submitLabel="Guardar y agregar este perfil"
-                    onCancel={
-                      savedProfiles.length
-                        ? () => setEditorOpen(false)
-                        : undefined
-                    }
-                  />
-                </div>
-              ) : (
-                profileMode === "new" && (
-                  <button
-                    className="filter"
-                    type="button"
-                    disabled={busy}
-                    onClick={() => setEditorOpen(true)}
-                  >
-                    <Plus size={16} /> Agregar otro perfil nuevo
-                  </button>
-                )
-              )}
-            </>
-          )}
+                <Plus size={16} /> Agregar otro perfil
+              </button>
+            ))}
           <p className="profile-save-note">
-            Quitar un perfil de esta selección no lo elimina del catálogo. Los
-            perfiles nuevos se guardan antes de publicar y se conservan si salís
-            de esta pantalla.
+            Los perfiles se guardan antes de publicar y se conservan si salís de
+            esta pantalla. Quitar uno de esta selección no lo borra.
           </p>
         </section>
       </div>

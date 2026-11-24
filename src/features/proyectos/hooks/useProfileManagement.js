@@ -56,13 +56,6 @@ export function useProfileManagement({
     if (success) onChanged();
     return success;
   }
-  async function associate(profileId) {
-    const success = await action.run(() =>
-      associateProfile(projectId, profileId),
-    );
-    if (success) onChanged();
-    return success;
-  }
   return {
     editing,
     setEditing,
@@ -71,6 +64,5 @@ export function useProfileManagement({
     action,
     submit,
     confirm,
-    associate,
   };
 }

@@ -107,7 +107,7 @@ El árbol lee primero título, descripción y Publicar proyecto deshabilitado; d
 - Persona sin habilidad requerida: explicación de qué falta y acción bloqueada, sin envío.
 - Anonimato presentado como opción de participación pública; explicación de la identidad conocida por la organización al aceptar.
 - Baja: diálogo identifica proyecto y permanencia; Cancelar recibe foco y Escape devuelve al botón de origen. No se ejecutó la baja.
-- Creación de proyecto: regiones El proyecto/El equipo que buscan, elección explícita entre perfil nuevo y existente y aviso sobre perfiles compartidos.
+- Creación de proyecto: regiones El proyecto/El equipo que buscan, alta de perfiles propios (se quitaron el selector de modelos y el aviso de perfiles compartidos).
 - Organización: accesos visibles a revisar postulaciones, administrar perfiles y ver avances; solicitud anónima presentada sin cuenta Git.
 - Diálogo de aceptación: título y descripción disponibles, foco inicial en Cancelar y cancelación con Escape. No se confirmó la decisión.
 - Error de conexión del catálogo con Volver a intentar; recuperó los resultados después de levantar la API.

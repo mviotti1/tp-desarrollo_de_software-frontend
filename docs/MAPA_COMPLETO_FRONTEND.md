@@ -80,7 +80,7 @@ Monta React en el elemento `root` de `index.html`. Envuelve la aplicación con e
 | Archivo | Qué dibuja o devuelve | Quién lo utiliza / acción asociada |
 | --- | --- | --- |
 | `src/shared/components/FormField.jsx` | `FormField`: label enlazado al control, input o contenido hijo, ayuda/error y atributos accesibles. `PasswordField`: input de contraseña con estado visible/oculto. | Formularios de login, registro, mensajes, perfiles y avances. El botón del ojo solo cambia la visualización; no envía ni cambia la contraseña. |
-| `src/shared/components/SelectInput.jsx` | Selector estilizado Radix con trigger, opciones en portal, valor, estados required/disabled, nombre para FormData y error de validación. | Tipo de organización, provincia/localidad, perfil existente, modalidad, destinataria. La selección comunica un valor al formulario; el selector no hace HTTP. |
+| `src/shared/components/SelectInput.jsx` | Selector estilizado Radix con trigger, opciones en portal, valor, estados required/disabled, nombre para FormData y error de validación. | Tipo de organización, provincia/localidad, modalidad, destinataria. La selección comunica un valor al formulario; el selector no hace HTTP. |
 | `src/shared/components/ConfirmDialog.jsx` | Diálogo nativo con título, explicación, Cancelar y Confirmar; pending/error, foco inicial en Cancelar y Escape. | Decisiones de postulación, baja, eliminación/desasociación y cierre de proyecto. La operación concreta llega por `onConfirm`; el componente no conoce el endpoint. |
 | `src/shared/components/ResourceFeedback.jsx` | Cargando como status o error como alert con Volver a intentar. | Páginas que usan recursos. El botón ejecuta el callback de reintento que le pasa el consumidor. |
 | `src/shared/components/Pagination.jsx` | Rango de resultados y botones Anterior/Siguiente del paginado local. Relaciona botones con resultados y enfoca/desplaza el contenedor al cambiar página. | Catálogo de proyectos y directorio de colaboradoras. Mensajes, avisos y postulaciones tienen sus barras de paginación en la propia feature. |
@@ -150,7 +150,7 @@ Dibuja la portada: presentación, enlaces para explorar/sumarse, ilustración, b
 | Archivo | Qué dibuja o prepara | Botones y efectos |
 | --- | --- | --- |
 | `src/features/proyectos/components/ProjectCard.jsx` | Tarjeta de catálogo/portada: símbolo/color, estado de búsqueda, organización, título, descripción, skills y cantidad de perfiles abiertos. | Enlace real que cubre la tarjeta y abre el detalle. Recibe un proyecto adaptado; no carga datos ni escribe en API. |
-| `src/features/proyectos/components/ProfileManagement.jsx` | Bloque del dueño: agregar/editar perfil, lista de perfiles asociados, selector de existentes y confirmaciones. | Agregar/Editar abre ProfileForm; Desasociar quita relación; Eliminar elimina el perfil del proyecto (cada perfil pertenece a un solo proyecto); Asociar utiliza el catálogo. Las operaciones se delegan al hook. |
+| `src/features/proyectos/components/ProfileManagement.jsx` | Bloque del dueño: agregar/editar perfil, lista de perfiles asociados y confirmaciones. | Agregar/Editar abre ProfileForm; Desasociar quita relación; Eliminar elimina el perfil del proyecto (cada perfil pertenece a un solo proyecto). Las operaciones se delegan al hook. |
 | `src/features/proyectos/components/ProjectProgress.jsx` | Porcentaje acumulado, barra, explicación, enlaces válidos HTTP/HTTPS e historial ordenado. `preview` limita registros a tres y enlaza a historial completo. | Dueño puede Registrar, Editar o Eliminar avance mediante LogForm/ConfirmDialog. Visitante/persona solo consulta. No suma los porcentajes históricos. |
 | `src/features/proyectos/components/LogForm.jsx` | Formulario de porcentaje, fecha, hitos y enlaces de sistema/repositorio, con Guardar/Cancelar. | Convierte valores en DTO de logro, valida 0–100 y llama `onSubmit`. No decide si es POST/PATCH ni hace HTTP. |
 
@@ -184,7 +184,7 @@ Funciones de `projectDetailService.js`:
 | `getProjectHistory` | Proyecto más logros y nombre del colectivo; evita pedir el resto del detalle. Un fallo del catálogo opcional de nombres no debe ocultar el proyecto. |
 | `closeProject` | PATCH `/proyectos/:id` con `{ finalizado: true }`. No edita título o descripción. |
 | `saveProfile` | Con ID: PATCH `/perfiles/:id`. Sin ID: POST `/perfiles` y PUT para asociarlo al proyecto; conserva información del perfil creado si falla la asociación. |
-| `associateProfile` | PUT `/proyectos/:projectId/perfiles/:profileId`; reutiliza un perfil existente. |
+| `associateProfile` | PUT `/proyectos/:projectId/perfiles/:profileId`; asocia al proyecto un perfil recién creado (o reintenta si la asociación falló). |
 | `detachProfile` | DELETE de esa relación anidada; conserva el perfil en catálogo. |
 | `deleteProfile` | DELETE `/perfiles/:id`; elimina el perfil compartido, no solo la selección local. |
 | `saveLog` | POST `/proyectos/:id/logros` al crear o PATCH `/proyectos/:id/logros/:logId` al editar. |
@@ -300,7 +300,7 @@ Estos archivos se ejecutan con `npm test`. No dibujan UI de producción. Usan No
 | `test/project-detail.test.js` | Composición de endpoints existentes, historial reducido a lo necesario, catálogo opcional de nombres, asociación parcial, gestión/cierre y logros. |
 | `test/projects.test.js` | Abiertas/vencidas, proyecto finalizado sin reclutamiento y skills de perfiles abiertos. |
 | `test/skills.test.js` | POST de skill con título/descripción, código confirmado, respuesta incompleta y duplicados. |
-| `test/ui-flow.test.js` | Interacción de postular/aceptar/baja/cancelación, rutas por rol, tarjeta con teclado, creación, perfil existente, nueva skill, paginado, límites del panel, selector obligatorio y avances. |
+| `test/ui-flow.test.js` | Interacción de postular/aceptar/baja/cancelación, rutas por rol, tarjeta con teclado, creación de perfiles propios, paginado, límites del panel, selector obligatorio y avances. |
 
 ## `docs/`: qué responde cada documento
 
@@ -487,7 +487,6 @@ Este apartado actualiza los recorridos anteriores: la colaboradora ya no tiene s
 | `src/features/proyectos/hooks/useProjectTeam.js` | Coordina carga del equipo, selección para baja, confirmación, errores y recarga posterior. Llama al servicio existente de baja; no dibuja tarjetas. |
 | `src/features/proyectos/components/ProjectTeam.jsx` | Tarjetas del equipo al comienzo del proyecto, perfil ocupado, anonimato y acciones autorizadas. La organización puede desvincular; una persona puede salir de su propia colaboración. Si un registro antiguo no trae perfil se muestra Perfil no informado. |
 | `src/features/proyectos/components/ProjectProfileCard.jsx` | Tarjeta compacta por búsqueda: nombre, horas, modalidad, skills y detalles desplegables. Integra postulación o acciones de propietario: editar, desvincular y buscar compatibles. Bloquea edición/eliminación de perfiles antiguos compartidos y ofrece crear versión propia. |
-| `src/features/perfiles/profileTemplate.js` | Adaptación pura que convierte un perfil existente en datos para crear una copia. Usa lista explícita de campos y excluye IDs y referencias al proyecto original. |
 
 ### Cadena de interacciones nuevas
 
@@ -495,7 +494,6 @@ Este apartado actualiza los recorridos anteriores: la colaboradora ya no tiene s
 - Avisos de persona: NotificationsPage monta ReceivedMessages o SystemNotices según `tipo`; cada panel carga su información al ser seleccionado.
 - Pendientes de organización: PendingApplicationsInbox → pendingApplicationsService → GET de sus búsquedas y postulaciones → enlace al proyecto → ProjectApplications → ApplicationsManager → PATCH aceptar/rechazar, previa confirmación.
 - Equipo: ProjectTeam → useProjectTeam → removeCollaboration → DELETE existente → recarga del proyecto y equipo.
-- Perfil nuevo usando modelo: selector de modelo → profileTemplate → POST de perfil nuevo → asociación al proyecto. No se reutiliza el ID del modelo.
 - Fallo de asociación tras crear perfil: el hook conserva su ID y formulario; Guardar perfil reintenta asociarlo sin repetir el POST de creación.
 
 ### Alcance y limitaciones

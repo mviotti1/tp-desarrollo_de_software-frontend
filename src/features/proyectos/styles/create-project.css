@@ -1,34 +1,6 @@
 .create-project-page > .text-link {
   width: fit-content;
 }
-.profile-mode-switch {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 20px 0;
-  border-bottom: 1.5px solid #9b9d87;
-}
-.profile-mode-switch button {
-  min-height: 46px;
-  padding: 10px 13px;
-  margin-bottom: -1px;
-  border: 1.5px solid #9b9d87;
-  border-radius: 13px 17px 0 0;
-  background: #eeecdf;
-  color: #263a2d;
-  font-size: 12px;
-  transition:
-    background-color 200ms ease,
-    border-color 200ms ease;
-}
-.profile-mode-switch button[aria-pressed="true"] {
-  background: #fffdf7;
-  border-bottom-color: #fffdf7;
-  font-weight: 600;
-}
-.existing-profile-picker {
-  padding: 16px 0;
-}
 .remove-selection {
   border: 0;
   padding: 8px 0;

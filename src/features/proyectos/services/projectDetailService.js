@@ -1,10 +1,6 @@
 import { httpClient } from "../../../shared/api/httpClient.js";
 import { getOrganization as getOrganizationById } from "../../colectivos/collectiveService.js";
 
-export async function getProfileCatalog(signal) {
-  return (await httpClient.get("/perfiles", { signal })).data.data;
-}
-
 export async function getProjectById(id, signal) {
   try {
     const { data } = await httpClient.get(
