@@ -3,49 +3,25 @@ import assert from "node:assert/strict";
 import { isProfileOpen } from "../src/features/proyectos/adapters/recruitment.js";
 import { adaptProjects } from "../src/features/proyectos/adapters/projectAdapter.js";
 
-test("solo cuenta búsquedas explícitamente abiertas y no vencidas", () => {
-  const now = new Date(2026, 10, 14, 18);
-  assert.equal(isProfileOpen({ estadoPostulaciones: "abiertas" }, now), true);
-  assert.equal(isProfileOpen({ estadoPostulaciones: "cerradas" }, now), false);
-  assert.equal(isProfileOpen({}, now), false);
-  assert.equal(
-    isProfileOpen(
-      { estadoPostulaciones: "abiertas", fechaFinPostulaciones: "incorrecta" },
-      now,
-    ),
-    false,
-  );
-  assert.equal(
-    isProfileOpen(
-      {
-        estadoPostulaciones: "abiertas",
-        fechaFinPostulaciones: new Date(2026, 10, 13),
-      },
-      now,
-    ),
-    false,
-  );
-  assert.equal(
-    isProfileOpen(
-      {
-        estadoPostulaciones: "abiertas",
-        fechaFinPostulaciones: new Date(2026, 10, 14),
-      },
-      now,
-    ),
-    true,
-  );
+test("una búsqueda está abierta solo si el backend lo dice (busquedaAbierta)", () => {
+  assert.equal(isProfileOpen({ busquedaAbierta: true }), true);
+  assert.equal(isProfileOpen({ busquedaAbierta: false }), false);
+  // Sin el dato del backend no se asume abierta, aunque el estado diga abiertas.
+  assert.equal(isProfileOpen({ estadoPostulaciones: "abiertas" }), false);
+  assert.equal(isProfileOpen(undefined), false);
 });
 test("finalizados nunca reclutan y solo se anuncian habilidades de perfiles abiertos", () => {
   const profiles = [
     {
       _id: "abierto",
       estadoPostulaciones: "abiertas",
+      busquedaAbierta: true,
       habilidadesRequeridas: ["s1"],
     },
     {
       _id: "cerrado",
       estadoPostulaciones: "cerradas",
+      busquedaAbierta: false,
       habilidadesRequeridas: ["s2"],
     },
   ];

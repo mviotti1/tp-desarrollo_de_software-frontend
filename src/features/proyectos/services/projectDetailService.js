@@ -99,12 +99,6 @@ export async function associateProfile(projectId, profileId) {
     privateOptions,
   );
 }
-export async function detachProfile(projectId, profileId) {
-  return httpClient.delete(
-    `/proyectos/${projectId}/perfiles/${profileId}`,
-    privateOptions,
-  );
-}
 export async function deleteProfile(profileId) {
   return httpClient.delete(`/perfiles/${profileId}`, privateOptions);
 }

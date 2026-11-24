@@ -14,7 +14,6 @@ import {
   saveLog,
   deleteLog,
   associateProfile,
-  detachProfile,
   deleteProfile,
 } from "../src/features/proyectos/services/projectDetailService.js";
 import { sortProjectLogs } from "../src/features/proyectos/adapters/projectLogs.js";
@@ -145,7 +144,6 @@ test("gestión envía rutas y cuerpos de cierre, perfiles y logros con token", a
   };
   await closeProject("p1");
   await associateProfile("p1", "f1");
-  await detachProfile("p1", "f1");
   await deleteProfile("f1");
   await saveLog("p1", null, { porcentajeConcrecion: 20 });
   await saveLog("p1", "l1", { porcentajeConcrecion: 50 });
@@ -153,10 +151,10 @@ test("gestión envía rutas y cuerpos de cierre, perfiles y logros con token", a
   assert.deepEqual(calls[0].data, { finalizado: true });
   assert.deepEqual(
     calls.map((call) => call.method),
-    ["patch", "put", "delete", "delete", "post", "patch", "delete"],
+    ["patch", "put", "delete", "post", "patch", "delete"],
   );
-  assert.equal(calls[4].url, "/proyectos/p1/logros");
-  assert.equal(calls[6].url, "/proyectos/p1/logros/l1");
+  assert.equal(calls[3].url, "/proyectos/p1/logros");
+  assert.equal(calls[5].url, "/proyectos/p1/logros/l1");
 });
 test("avance del mismo día usa desempate por ID sin mutar historial", () => {
   const logs = [

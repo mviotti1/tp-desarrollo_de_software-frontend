@@ -100,7 +100,7 @@ test("el catálogo pide una sola página al backend, con perfiles y organizació
             id_colectivo: "o1",
             colectivo: { _id: "o1", nombre: "Org" },
             perfilesRequeridos: [
-              { _id: "f1", descripcion: "Frontend", estadoPostulaciones: "abiertas", habilidadesRequeridas: ["s1"] },
+              { _id: "f1", descripcion: "Frontend", estadoPostulaciones: "abiertas", busquedaAbierta: true, habilidadesRequeridas: ["s1"] },
             ],
           },
         ],

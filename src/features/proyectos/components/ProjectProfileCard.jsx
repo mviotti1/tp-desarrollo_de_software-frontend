@@ -29,7 +29,6 @@ export function ProjectProfileCard({
   owner,
   applicant,
   onEdit,
-  onDetach,
   onDelete,
   pending,
   children,
@@ -106,13 +105,6 @@ export function ProjectProfileCard({
               aria-label={`Editar búsqueda de ${profile.descripcion}`}
             >
               Editar
-            </UiButton>
-            <UiButton
-              disabled={pending}
-              onClick={onDetach}
-              aria-label={`Desvincular perfil ${profile.descripcion}`}
-            >
-              Desvincular
             </UiButton>
             <UiButton
               disabled={pending}

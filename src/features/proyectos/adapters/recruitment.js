@@ -1,9 +1,8 @@
-export function isProfileOpen(profile, now = new Date()) {
-  if (profile.estadoPostulaciones !== "abiertas") return false;
-  if (!profile.fechaFinPostulaciones) return true;
-  const deadline = new Date(profile.fechaFinPostulaciones);
-  if (Number.isNaN(deadline.getTime())) return false;
-  // La API incluye todo el último día de búsqueda.
-  deadline.setHours(23, 59, 59, 999);
-  return deadline >= now;
+/*
+Si el perfil recibe postulaciones lo decide el backend (busquedaAbierta, con la misma regla
+que valida la postulación). El frontend no recalcula estado ni fecha de cierre, así la
+pantalla y el servidor no pueden decir cosas distintas.
+*/
+export function isProfileOpen(profile) {
+  return profile?.busquedaAbierta === true;
 }

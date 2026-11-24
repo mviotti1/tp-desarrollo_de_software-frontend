@@ -35,6 +35,7 @@ const initialProfile = {
   habilidadesRequeridas: ["s1"],
   habilidadesOpcionales: [],
   estadoPostulaciones: "abiertas",
+  busquedaAbierta: true,
   tipoCompromiso: { tipo: "horas_semanales", horas: 4 },
   modalidadColaboracion: "gratuita",
 };
@@ -248,10 +249,13 @@ function setup(rol, path, beforeResponse) {
     let data;
     // Los listados que el backend pagina: se cortan con page/limit al final.
     let paginated = false;
+    let extra = {};
     if (config.method === "post" && config.url === "/perfiles") {
       const profile = {
         ...body,
         _id: "f2",
+        // Como el backend: el DTO dice si la búsqueda está abierta.
+        busquedaAbierta: body.estadoPostulaciones !== "cerradas",
         habilidadesRequeridas: body.habilidadesRequeridas.map(
           (code) => skillCatalog.find((item) => item.codigo === code)._id,
         ),
@@ -422,12 +426,21 @@ function setup(rol, path, beforeResponse) {
           .find((project) => project._id === config.url.split("/")[2])
           ?.perfilesRequeridos.includes(profile._id),
       );
-    else if (config.url.endsWith("/postulaciones"))
+    else if (config.url.endsWith("/postulaciones")) {
+      const [, , projectId, , profileId] = config.url.split("/");
       data = applications.filter(
-        (item) =>
-          item.id_proyecto === config.url.split("/")[2] &&
-          item.id_perfil === config.url.split("/")[4],
+        (item) => item.id_proyecto === projectId && item.id_perfil === profileId,
       );
+      // Como el backend: el cupo del perfil, contado con las aceptadas.
+      extra = {
+        cupo: {
+          limite:
+            profiles.find((profile) => profile._id === profileId)
+              ?.cantidadColaboradoras ?? null,
+          ocupados: data.filter((item) => item.estado === "aceptada").length,
+        },
+      };
+    }
     else if (config.url === "/mensajes") {
       // Como el backend: cada mensaje con los nombres, y q busca en contenido y nombres.
       const text = normalizeText(config.params?.q || "");
@@ -487,7 +500,7 @@ function setup(rol, path, beforeResponse) {
       status: 200,
       headers: {},
       config,
-      data: { status: "success", data, ...meta },
+      data: { status: "success", data, ...meta, ...extra },
     };
   };
   if (rol) sessionStore.setSession(session(rol));
@@ -615,6 +628,25 @@ test(
     assert.ok(ui.within(team).getByRole("button", { name: /Desvincular/ }));
   },
 );
+
+test("con el cupo completo, Aceptar queda deshabilitado y se avisa", async () => {
+  setup("colectivo", "/proyectos/p1");
+  profiles[0].cantidadColaboradoras = 1;
+  applications.push(
+    { _id: "a0", id_proyecto: "p1", id_perfil: "f1", habilidades: ["s1"], estado: "aceptada" },
+    { _id: "a1", id_proyecto: "p1", id_perfil: "f1", habilidades: ["s1"], estado: "pendiente" },
+  );
+  const accept = await ui.screen.findByRole("button", {
+    name: /^Aceptar postulación /,
+  });
+  await ui.screen.findByText(/Cupo completo \(1\/1\)/);
+  assert.equal(accept.disabled, true);
+  // Rechazar sigue disponible.
+  assert.equal(
+    ui.screen.getByRole("button", { name: /^Rechazar postulación / }).disabled,
+    false,
+  );
+});
 
 test(
   "baja de colaboración exige confirmación de permanencia y actualiza la lista",

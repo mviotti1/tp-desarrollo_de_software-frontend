@@ -4,7 +4,6 @@ import { profileToEditor } from "../../perfiles/profileEditor.js";
 import {
   associateProfile,
   deleteProfile,
-  detachProfile,
   saveProfile,
 } from "../services/projectDetailService.js";
 
@@ -48,10 +47,9 @@ export function useProfileManagement({
     }
   }
   async function confirm(confirmation) {
+    // Cada perfil es de un solo proyecto: desvincularlo lo dejaría suelto, así que solo se elimina.
     const success = await action.run(() =>
-      confirmation.type === "delete"
-        ? deleteProfile(confirmation.profile._id)
-        : detachProfile(projectId, confirmation.profile._id),
+      deleteProfile(confirmation.profile._id),
     );
     if (success) onChanged();
     return success;

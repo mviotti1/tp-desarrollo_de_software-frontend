@@ -38,6 +38,7 @@ test("crea perfil con DTO completo, códigos del catálogo e identidad Bearer", 
     habilidadesOpcionales: ["Diseño_UX_UI"],
     modalidadColaboracion: "gratuita",
     estadoPostulaciones: "abiertas",
+    busquedaAbierta: true,
     cantidadColaboradoras: 2,
   };
   httpClient.defaults.adapter = async (config) => {
