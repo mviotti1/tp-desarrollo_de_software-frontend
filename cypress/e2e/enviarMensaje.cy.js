@@ -39,6 +39,8 @@ describe('enviarMensaje', () => {
     )
     opcionColaboradoraTest.click()
 
+    cy.contains('.message-composer .select-trigger', 'colaboradoraTest_E2E', { timeout: 30000 }).should('be.visible')
+
     //enviamos el mensaje
     const campoMensaje = cy.get(
       '.message-composer textarea'
