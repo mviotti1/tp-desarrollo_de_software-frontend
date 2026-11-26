@@ -1,0 +1,80 @@
+.create-project-page > .text-link {
+  width: fit-content;
+}
+.remove-selection {
+  border: 0;
+  padding: 8px 0;
+  background: transparent;
+  width: fit-content;
+}
+.create-project-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 26px;
+  margin-top: 30px;
+  align-items: start;
+}
+.project-editor-card {
+  padding: 26px;
+  background: #fffdf7;
+  border: 1px solid #c5d0b7;
+  border-radius: 20px 20px 6px 20px;
+}
+.project-editor-card h2 {
+  font-size: 22px;
+  letter-spacing: -0.5px;
+  margin: 0 0 20px;
+}
+.project-editor-card > p {
+  font-size: 13px;
+  line-height: 1.8;
+  color: #607055;
+}
+.saved-profiles {
+  padding: 16px;
+  background: #edf3df;
+  border: 1px solid #c8d7b3;
+  border-radius: 12px;
+  margin-bottom: 18px;
+}
+.saved-profiles > p {
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+.saved-profiles ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.saved-profiles li {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 0;
+  border-top: 1px solid #d5dfc7;
+  font-size: 13px;
+}
+.saved-profiles li > span {
+  font-size: 11px;
+  color: #637456;
+}
+.project-editor-card .profile-save-note {
+  font-size: 11px;
+  padding: 12px;
+  background: #f3f3e7;
+  border-radius: 8px;
+}
+.project-editor-card > .filter {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 900px) {
+  .create-project-grid {
+    grid-template-columns: 1fr;
+  }
+  .project-editor-card {
+    padding: 22px;
+  }
+}

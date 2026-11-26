@@ -1,0 +1,66 @@
+import { useState } from "react";
+import { useAction } from "../../../shared/hooks/useAction.js";
+import { profileToEditor } from "../../perfiles/profileEditor.js";
+import {
+  associateProfile,
+  deleteProfile,
+  saveProfile,
+} from "../services/projectDetailService.js";
+
+export function useProfileManagement({
+  projectId,
+  profiles,
+  skills,
+  onChanged,
+}) {
+  const [editing, setEditing] = useState(null);
+  const action = useAction();
+  let initialValue;
+  let editingError = "";
+  if (editing?._id) {
+    try {
+      initialValue = profileToEditor(editing, skills);
+    } catch (error) {
+      editingError = error.message;
+    }
+  }
+
+  async function submit(payload) {
+    if (
+      await action.run(async () => {
+        // Validar también en el límite de escritura, no solo al mostrar el formulario.
+        if (editingError) throw new Error(editingError);
+        if (editing?._id) profileToEditor(editing, skills);
+        try {
+          await saveProfile(projectId, editing?._id, payload);
+          if (editing?.unassociated)
+            await associateProfile(projectId, editing._id);
+        } catch (error) {
+          if (error.createdProfile)
+            setEditing({ ...error.createdProfile, unassociated: true });
+          throw error;
+        }
+      })
+    ) {
+      setEditing(null);
+      onChanged();
+    }
+  }
+  async function confirm(confirmation) {
+    // Cada perfil es de un solo proyecto: desvincularlo lo dejaría suelto, así que solo se elimina.
+    const success = await action.run(() =>
+      deleteProfile(confirmation.profile._id),
+    );
+    if (success) onChanged();
+    return success;
+  }
+  return {
+    editing,
+    setEditing,
+    initialValue,
+    editingError,
+    action,
+    submit,
+    confirm,
+  };
+}
